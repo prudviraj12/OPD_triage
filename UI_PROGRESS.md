@@ -1,36 +1,43 @@
-# OPD Triage UI redesign
+# OPD Triage experience
 
-## Delivered
+## Routes and boundaries
 
-- The public overview lives at `/`. The nurse dashboard lives at `/workspace`. Existing intake, visit, queue, alert, history, analytics and evaluation links remain available.
-- The public page includes a procedural cardiac point cloud, a queue comparison, the six-step workflow, three fictional language examples, canonical triage levels, safety information and six screenshots captured from the seeded workspace.
-- The illustration uses one WebGL draw call per frame. It responds to the pointer, pauses offscreen and in background tabs, caps pixel density and uses a static WebP for reduced motion or unavailable graphics. Public code and assets load separately from the workspace.
-- Updated the shared clinical navigation, login, dashboard metrics, queue table, form surfaces, emergency banners, history timeline, charts and decision panels. Queue rows include arrival time. Assessment details show raw model scores when the API supplies them.
-- The sign-in gate restores protected deep links. Direct sign-in opens the dashboard. The public overview is available to both signed-in and signed-out visitors.
+| Entry | Experience | Access |
+| --- | --- | --- |
+| `/` | Seven-chapter illustrated journey, language examples, priority comparison and workspace previews | Public |
+| `/patient` | Check-in, registration token, visit status and nurse-confirmed department | Private receipt scoped to the submitting browser |
+| `/workspace` | Nurse dashboard and the existing intake, assessment, alert, queue and history screens | Nurse or read-only clinical observer |
+| `/management` | Reporting period, arrival volume, waiting times, triage and department distribution, current queue and emergency alert counts | Authenticated management or clinical staff |
+| `/management/evaluation` | Saved model evaluation, language breakdown and measured model latency | Authenticated management or clinical staff |
 
-## UI audit
+A patient check-in creates a normal visit, intake snapshot and audit entry in one transaction. The existing intake service runs its emergency rules before committing the visit. Staff can find the visit in the queue, record measurements, assess it and confirm a decision. A separate inactive service identity records the origin of patient submissions.
 
-| Finding | Change |
-| --- | --- |
-| A database badge and demo-environment label occupied staff navigation. | Removed both. Diagnostic information remains available from the existing endpoints. |
-| The dashboard showed a live indicator independently of request success. | Used the response timestamp and existing error state. |
-| Demo credentials were repeated beside the demo login action. | Retained one-click demo access and removed the displayed credentials. |
-| On small screens the demo case list preceded the intake form. | Made the list collapsible and initially closed on tablet and mobile. |
-| Several headings and descriptions repeated navigation labels. | Shortened page copy and moved the prototype notice to the workspace footer. |
-| A screen-reader label extended the queue and history pages beyond the viewport. | Contained it within the scrollable table. |
-| Competing redirects could discard the requested destination after login. | Gave the session gate sole responsibility for redirection. |
+The public receipt contains a registration token, workflow status and any nurse-confirmed department. A signed, path-scoped HttpOnly cookie grants access for 24 hours. The displayed token is a reception reference. There is no public token lookup or cross-device account recovery. Clearing the browser receipt preserves the staff record. Patients should use fictional details and speak to staff immediately about urgent symptoms.
+
+Management signs in through the existing staff session system. FastAPI checks the account role on every clinical endpoint. The management interface reads aggregate analytics and evaluation data. Existing clinical observers retain their read-only access to patient workflows.
+
+## Scene architecture and credits
+
+Native scrolling drives a continuous position between chapter anchors. The camera approaches the textured heart and a clipping plane reveals its wire surface. Vessel contours and moving points resolve into intake fields, separate safety and model paths, six connected hospital stations, and finally three role entrances. The language example is explicitly fictional. The example review never creates or changes a clinical assessment.
+
+The landing route loads Three.js and the GLB separately from operational pages. The scene caps device pixel ratio, stops drawing the heart beyond its chapters, responds to page visibility and disposes of graphics resources on unmount. Reduced motion uses a static heart and discrete chapter states. Model download or graphics failures leave the static illustration and ordinary links usable.
+
+The textured heart is Mint’s **Anatomical Human Heart**, released under CC0 1.0. The original asset is 1,775,804 bytes and contains 18,534 triangles. The bundled WebP is derived from the publisher’s transparent render. The heartbeat, camera, lighting, vessel diagram and hospital illustration belong to this implementation. The model and vessel sequence are artistic illustrations. [Source, file facts and licence](https://mint.gg/free-3d-models/anatomical-human-heart) · [CC0 dedication](https://creativecommons.org/publicdomain/zero/1.0/)
+
+Oryzo and Lusion informed the persistent object, changing viewpoints and chapter pacing. [Oryzo](https://oryzo.ai/) · [Lusion](https://lusion.co/)
 
 ## Verification
 
 | Check | Result |
 | --- | --- |
-| TypeScript and production Vite build | Passed |
+| TypeScript and Vite production build | Passed |
+| Backend tests | 23 passed, including patient isolation, idempotent check-in, nurse-confirmed department, emergency escalation and management permissions |
 | Frontend unit tests | 5 passed |
-| Backend regression tests | 20 passed |
-| Chrome browser tests against the production frontend and isolated SQLite API | 6 passed |
-| Browser coverage | Public navigation, preview images, signed-in homepage, deep links, registration, emergency pre-check and acknowledgement, symptom confirmation, approval, override, reassessment, queue ordering, consultation and completion |
-| Workspace resource isolation | Direct protected-route visit loaded no landing scene or preview resources |
-| Visual review | Desktop (1360 px), tablet (800 px) and mobile (390 px). Reviewed landing, sign-in, dashboard, intake, assessment, queue, alerts, history, analytics and evaluation. Final route scan reported no page overflow or unexpected console errors. |
-| Local performance sample | Production first contentful paint was 432 ms in a single local Chrome run. The lazy scene chunk was 2.08 kB gzipped. These figures describe this workstation. |
+| Chrome workflows against the production frontend and isolated SQLite API | 9 passed |
+| Responsive inspection | All seven chapters at 1440, 820 and 390 px. Patient and management screens at 1360 and 390 px. Checked forward and reverse chapter navigation. |
+| Graphics fallback | Checked reduced motion, failed GLB download and disabled WebGL. Reduced motion requested neither the scene bundle nor the model. |
+| Resource isolation | Direct patient and staff route tests checked that the landing scene and model were absent. The production scene chunk is about 147 kB gzipped, in addition to the GLB. |
+| Local timing | One local production Chrome sample recorded first contentful paint at 240 ms. This measures the first visible content, before the model is ready. |
 
-The public examples and screenshots use fictional records. Official dataset evaluation remains pending. The backend, clinical rules, model thresholds and training pipeline were outside the redesign.
+The project remains a local research and hackathon prototype. Official dataset evaluation and clinical validation remain pending. The application has no separate doctor portal. Consultations continue through the existing clinical workflow.
+The npm production dependency audit reported zero advisories. The full audit flagged the development-only Vitest toolchain (two critical, one moderate). npm proposes a major Vitest upgrade. That toolchain upgrade remains open.

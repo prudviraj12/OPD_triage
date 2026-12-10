@@ -17,6 +17,14 @@ start.bat
 
 Open the [public overview](http://127.0.0.1:5173/), [nurse workspace](http://127.0.0.1:5173/workspace), or [FastAPI documentation](http://127.0.0.1:8000/docs). Sign in with **demo.nurse** and **TriageDemo!26**, or choose **Sign in as demo nurse**. Setup installs packages in `.venv` and `frontend/node_modules`, applies migrations, trains local demo classifiers when needed, and seeds the fictional workspace. Start runs both services on loopback. Ctrl+C stops the frontend and backend.
 
+### Choose an entry point
+
+- **Patient** opens a mobile check-in form. A submission enters the nurse queue and receives a private browser receipt. The receipt shows the department after a nurse confirms it. [Patient check-in](http://127.0.0.1:5173/patient)
+- **Nurse** opens the existing clinical workspace. Staff can review patient check-ins alongside registered visits. [Nurse workspace](http://127.0.0.1:5173/workspace)
+- **Management** opens aggregate operational reporting. In a seeded demo, choose **Sign in as demo manager**. The management role can read analytics and evaluation and cannot open patient records or perform clinical actions. [Hospital operations](http://127.0.0.1:5173/management)
+
+For an existing installation, rerun setup to install the landing renderer and provision the check-in service identity and demo management account. The new pathways reuse the existing schema. The scene storyboard, asset licence, access boundaries and verification results are in the [UI progress report](UI_PROGRESS.md).
+
 ### Database settings
 
 PostgreSQL is the primary database. Set `DATABASE_URL` in `.env` to `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/opd_triage` using a project account and an existing database. Percent-encode URL special characters in the password. Run `setup.bat` to migrate and seed. The project workspace on this workstation uses isolated PostgreSQL 18 on port `55432` with an application role. `start.bat` can restart that local cluster when its project configuration is present.
@@ -77,6 +85,7 @@ flowchart TD
 | Area | Routes |
 | --- | --- |
 | Authentication | `POST /api/auth/login`, `GET /api/auth/me`, `POST /api/auth/logout` |
+| Patient self-service | `POST /api/check-in/session`, `POST /api/check-in`, `GET /api/check-in`, `POST /api/check-in/forget` |
 | Intake and history | `POST /api/patients`, `GET /api/patients`, `GET /api/patients/{code}`, `POST /api/patients/{code}/visits` |
 | Emergency | `POST /api/intake/emergency-check`, `GET /api/alerts`, `POST /api/alerts/{id}/acknowledge` |
 | Assessment | `GET /api/visits/{id}`, `POST /api/visits/{id}/assess`, `POST /api/visits/{id}/reassess` |
@@ -126,7 +135,7 @@ run_tests.bat --browser
 seed_demo.bat
 ```
 
-Redesign verification passed 20 Pytest tests, 5 Vitest tests, 6 Playwright Chrome workflows and the TypeScript/Vite build. See the [UI progress report](UI_PROGRESS.md) for the route and visual checks. Alembic ran against PostgreSQL 18 and SQLite. The live PostgreSQL smoke check verified sign-in, queue, activity and Swagger. A repeat of the 225-record holdout with local Transformers produced 75.0% system emergency recall and 23.1% abstention, with warm assessment p50 of 4.8 ms and p95 of 20.6 ms.
+Redesign verification passed 23 Pytest tests, 5 Vitest tests, 9 Playwright Chrome workflows and the TypeScript/Vite build. See the [UI progress report](UI_PROGRESS.md) for the route and visual checks. Alembic ran against PostgreSQL 18 and SQLite. The live PostgreSQL smoke check verified sign-in, queue, activity and Swagger. A repeat of the 225-record holdout with local Transformers produced 75.0% system emergency recall and 23.1% abstention, with warm assessment p50 of 4.8 ms and p95 of 20.6 ms.
 
 The browser tests use an installed Chrome by default and a separate temporary SQLite database. Set `OPD_PLAYWRIGHT_CHANNEL=msedge` to use Edge. Browser test servers use ports `5174` and `8001`. The seed command is safe to rerun and preserves existing visits.
 
