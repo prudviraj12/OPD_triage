@@ -1,0 +1,23 @@
+{
+  "columns": {
+    "record_id": "encounter_id",
+    "patient_id": "patient_id",
+    "age": "age_years",
+    "complaint": "chief_complaint",
+    "triage": "reference_triage",
+    "department": "reference_department",
+    "language": "complaint_language",
+    "split": "dataset_split"
+  },
+  "values": {
+    "language": {
+      "English": "en",
+      "Telugu": "te",
+      "Hindi": "hi"
+    },
+    "split": {
+      "training": "train",
+      "held_out": "test"
+    }
+  }
+}

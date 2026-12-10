@@ -1,0 +1,100 @@
+import json
+from typing import Literal
+
+from fastapi import APIRouter, HTTPException, Query, Request
+from sqlalchemy import select
+
+from ..models import Department, EmergencyAlert, Patient, utcnow
+from ..schemas import VisitStatus
+from ..services.catalog import DEMO_NOTICE, STATUSES, TARGETS
+from ..services.language import LABELS
+from ..services.reporting import alerts, analytics, dashboard, queue
+from ..services.visits import alert_data, audit, lock_visit, unacknowledged
+from .auth import Db, Nurse, Staff
+
+router = APIRouter(prefix="/api", tags=["Nurse workspace"])
+
+
+@router.get("/meta")
+def meta(request: Request, db: Db, _: Staff):
+    settings = request.app.state.settings
+    return {
+        "levels": request.app.state.levels, "statuses": STATUSES, "symptoms": LABELS,
+        "departments": list(db.scalars(select(Department.name).order_by(Department.name))),
+        "notice": DEMO_NOTICE, "demo_enabled": settings.demo_enabled,
+        "database": request.app.state.engine.dialect.name,
+    }
+
+
+@router.get("/demo-cases")
+def demo_cases(request: Request, _: Staff):
+    if not request.app.state.settings.demo_enabled:
+        raise HTTPException(404, "Demonstration scenarios are disabled.")
+    from ..demo.cases import CASES
+
+    return {"items": CASES}
+
+
+@router.get("/queue")
+def patient_queue(
+    db: Db, _: Staff, q: str = Query("", max_length=100),
+    priority: int | None = Query(None, ge=1, le=5), department: str | None = Query(None, max_length=100),
+    status: VisitStatus | None = None, scope: Literal["waiting", "all"] = "waiting",
+    limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+    sort: Literal["priority", "newest", "oldest"] = "priority",
+):
+    return queue(db, q.strip(), priority, department, status, scope, limit, offset, sort)
+
+
+@router.get("/alerts")
+def emergency_alerts(
+    db: Db, _: Staff, acknowledged: bool | None = None,
+    limit: int = Query(50, ge=1, le=200), offset: int = Query(0, ge=0),
+):
+    return alerts(db, acknowledged, limit, offset)
+
+
+@router.post("/alerts/{alert_id}/acknowledge")
+def acknowledge(alert_id: int, db: Db, nurse: Nurse):
+    record = db.get(EmergencyAlert, alert_id)
+    if record is None:
+        raise HTTPException(404, "Alert not found.")
+    visit = lock_visit(db, record.visit_id)
+    if record.acknowledged_at is None:
+        record.acknowledged_at = utcnow()
+        record.acknowledged_by = nurse.id
+        db.flush()
+        if visit.priority is not None and visit.status == "emergency_assessment_required" and not unacknowledged(db, visit.id):
+            visit.status = "awaiting_consultation"
+        audit(db, nurse.id, "emergency_alert_acknowledged", visit.id, alert_id=record.id)
+    db.commit()
+    return alert_data(record, visit, db.get(Patient, visit.patient_id))
+
+
+@router.get("/dashboard")
+def main_dashboard(db: Db, _: Staff):
+    return dashboard(db)
+
+
+@router.get("/analytics")
+def workspace_analytics(db: Db, _: Staff, days: int = Query(7, ge=1, le=30)):
+    return analytics(db, days)
+
+
+@router.get("/model-evaluation")
+def evaluation(request: Request, _: Staff):
+    state = request.app.state
+    report_path = state.settings.model_dir / "report.json"
+    try:
+        with report_path.open(encoding="utf-8") as source:
+            report = json.load(source)
+    except (OSError, ValueError):
+        report = None
+    if report and not isinstance(report.get("dataset"), dict):
+        report = None
+    return {
+        "targets": TARGETS, "report": report,
+        "official_evaluated": bool(report and report["dataset"].get("source") == "official"),
+        "model_status": "trained" if (state.settings.model_dir / "models.joblib").is_file() else "unavailable",
+        "configured_nlp": "local_transformers" if state.settings.nlp_path else "demo_lexicon",
+    }

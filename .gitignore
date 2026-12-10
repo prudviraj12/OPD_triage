@@ -1,0 +1,15 @@
+.venv/
+.env
+.opd/
+__pycache__/
+*.py[cod]
+.pytest_cache/
+*.sqlite3*
+frontend/node_modules/
+frontend/dist/
+frontend/test-results/
+frontend/playwright-report/
+data/demo/*.csv
+ml/saved_models/*.joblib
+ml/saved_models/*.json
+ml/saved_models/*.csv

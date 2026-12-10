@@ -1,0 +1,40 @@
+import { cleanup, render, screen } from '@testing-library/react'
+import { afterEach, describe, expect, it } from 'vitest'
+import { FlagList, LevelPill, StatusPill, waitingLabel } from './ui'
+import { numericField } from '../pages/Intake'
+
+afterEach(cleanup)
+
+describe('assessment and queue indicators', () => {
+  it('keeps manual review separate from confirmed Level 5', () => {
+    render(<><StatusPill status="manual_review_required" /><LevelPill level={null} /></>)
+    expect(screen.getByText('Manual review required')).toBeTruthy()
+    expect(screen.queryByText('Level 5')).toBeNull()
+  })
+
+  it('shows the independent rule priority and the measured reading', () => {
+    render(<><LevelPill level={5} emergency /><FlagList flags={[{ id: 'spo2', message: 'Demo oxygen reading', reading: '88%' }]} /></>)
+    expect(screen.getByText('Level 1 · Rule')).toBeTruthy()
+    expect(screen.getByText(/88%/)).toBeTruthy()
+  })
+
+  it('formats a wait over one hour', () => {
+    expect(waitingLabel(75)).toBe('1 hr 15 min')
+  })
+})
+
+describe('intake validation', () => {
+  it('preserves a missing optional reading and rejects invalid readings', () => {
+    const saturation = numericField('Oxygen saturation', 0, 100)
+    expect(saturation.safeParse('').success).toBe(true)
+    expect(saturation.safeParse('98.5').success).toBe(true)
+    expect(saturation.safeParse('100.1').success).toBe(false)
+  })
+
+  it('requires age in whole years', () => {
+    const age = numericField('Age', 0, 125, true, true)
+    expect(age.safeParse('').success).toBe(false)
+    expect(age.safeParse('2.5').success).toBe(false)
+    expect(age.safeParse('0').success).toBe(true)
+  })
+})

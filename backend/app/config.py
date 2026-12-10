@@ -1,0 +1,49 @@
+import os
+import secrets
+from dataclasses import dataclass
+from pathlib import Path
+
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parents[2]
+WORK = ROOT / ".opd"
+_PROCESS_SECRET = secrets.token_urlsafe(40)
+
+
+@dataclass(frozen=True, slots=True)
+class Settings:
+    database_url: str
+    secret: str = _PROCESS_SECRET
+    model_dir: Path = ROOT / "ml" / "saved_models"
+    rules_path: Path = Path(__file__).with_name("safety") / "demo_rules.json"
+    nlp_path: Path | None = None
+    secure_cookie: bool = False
+    cookie_hours: int = 8
+    origins: tuple[str, ...] = (
+        "http://localhost:5173", "http://127.0.0.1:5173",
+        "http://localhost:8000", "http://127.0.0.1:8000",
+    )
+    demo_enabled: bool = True
+
+    @classmethod
+    def from_env(cls) -> "Settings":
+        load_dotenv(ROOT / ".env")
+        WORK.mkdir(exist_ok=True)
+        nlp_path = os.getenv("OPD_NLP_PATH")
+        frontend_port = os.getenv("OPD_FRONTEND_PORT", "5173")
+        api_port = os.getenv("OPD_API_PORT", "8000")
+        local_origins = ",".join(
+            f"http://{host}:{port}"
+            for host in ("localhost", "127.0.0.1")
+            for port in (frontend_port, api_port)
+        )
+        return cls(
+            database_url=os.getenv("DATABASE_URL") or f"sqlite:///{(WORK / 'demo.sqlite3').as_posix()}",
+            secret=os.getenv("OPD_SESSION_SECRET") or _PROCESS_SECRET,
+            model_dir=Path(os.getenv("OPD_MODEL_DIR") or ROOT / "ml" / "saved_models"),
+            rules_path=Path(os.getenv("OPD_RULES_PATH") or Path(__file__).with_name("safety") / "demo_rules.json"),
+            nlp_path=Path(nlp_path) if nlp_path else None,
+            secure_cookie=os.getenv("OPD_SECURE_COOKIE") == "1",
+            origins=tuple(origin.strip() for origin in os.getenv("OPD_ORIGINS", local_origins).split(",") if origin.strip()),
+            demo_enabled=os.getenv("OPD_DEMO_ENABLED", "1") == "1",
+        )

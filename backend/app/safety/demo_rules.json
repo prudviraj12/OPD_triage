@@ -1,0 +1,15 @@
+{
+  "version": "zenith-demo-1",
+  "scope": "Fictional hackathon scenarios. Demo values are derived from the supplied scenario and are not clinically validated thresholds.",
+  "emergency_level": 1,
+  "emergency_department": "Emergency Medicine",
+  "rules": [
+    {"id": "breathing_distress", "message": "Severe breathing difficulty reported", "all_symptoms": ["severe_breathing"]},
+    {"id": "chest_pressure", "message": "Concerning chest pain or pressure reported", "all_symptoms": ["concerning_chest_pain"]},
+    {"id": "chest_and_breathing", "message": "Chest pain and breathing difficulty reported together", "all_symptoms": ["chest_pain", "breathing_difficulty"]},
+    {"id": "heavy_bleeding", "message": "Severe bleeding reported", "all_symptoms": ["severe_bleeding"]},
+    {"id": "consciousness", "message": "Loss of consciousness reported", "all_symptoms": ["loss_of_consciousness"]},
+    {"id": "demo_low_spo2", "message": "Oxygen saturation meets the low reading in the demonstration case", "vital": "spo2", "lte": 88, "unit": "%"},
+    {"id": "demo_low_systolic", "message": "Systolic blood pressure meets the low reading in the demonstration case", "vital": "systolic", "lte": 85, "unit": "mmHg"}
+  ]
+}
