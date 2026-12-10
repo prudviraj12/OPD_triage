@@ -1,220 +1,72 @@
-import { useEffect, useRef } from 'react'
+import { useEffect, useRef, type RefObject } from 'react'
+import * as THREE from 'three'
+import { GLTFLoader } from 'three/examples/jsm/loaders/GLTFLoader.js'
 
-type Point = [number, number, number]
-const tau = Math.PI * 2
-
-// Latitude bands describe the ventricle. Swept tubes form the large vessels.
-function geometry() {
-  const bands: Point[][] = []
-  for (let i = 1; i < 92; i++) {
-    const u = i / 92
-    const radius = Math.pow(Math.sin(Math.PI * u), 0.69) * (0.53 + u * 0.65)
-    const ring: Point[] = []
-    for (let j = 0; j <= 144; j++) {
-      const a = (tau * j) / 144
-      const groove = 1 - 0.09 * Math.pow(Math.cos(a + u * 3), 14)
-      ring.push([
-        radius * groove * Math.cos(a) + 0.46 * (1 - u) ** 2 - 0.16 * u,
-        1.28 - u * 2.08 + 0.1 * Math.sin(a + u * 3) * radius,
-        0.7 * radius * Math.sin(a),
-      ])
-    }
-    bands.push(ring)
+export default function HeartScene({timeline,focus}:{timeline:RefObject<number>;focus:RefObject<number>}) {
+ const host=useRef<HTMLDivElement>(null)
+ useEffect(()=>{
+  const node=host.current
+  if(!node)return
+  let disposed=false,frame=0,loaded=false
+  let renderer:THREE.WebGLRenderer
+  try {renderer=new THREE.WebGLRenderer({alpha:true,antialias:true,powerPreference:'low-power',failIfMajorPerformanceCaveat:true})} catch {return}
+  renderer.setPixelRatio(Math.min(devicePixelRatio,innerWidth<700?1.25:1.65))
+  renderer.setClearColor(0,0);renderer.outputColorSpace=THREE.SRGBColorSpace
+  renderer.toneMapping=THREE.ACESFilmicToneMapping
+  node.appendChild(renderer.domElement)
+  const scene=new THREE.Scene(), camera=new THREE.PerspectiveCamera(32,1,.01,30)
+  const rig=new THREE.Group();scene.add(rig)
+  scene.add(new THREE.HemisphereLight(0xffebdc,0x523a42,1.9))
+  const key=new THREE.DirectionalLight(0xffefdf,3);key.position.set(-3,4,4);scene.add(key)
+  const rim=new THREE.DirectionalLight(0xadd8d4,2);rim.position.set(4,2,-2);scene.add(rim)
+  const line=new THREE.MeshBasicMaterial({color:0x8c3845,wireframe:true,transparent:true,opacity:0,depthWrite:false})
+  const resources=new Set<THREE.Material|THREE.Texture|THREE.BufferGeometry>()
+  const size=new ResizeObserver(()=>{const {width,height}=node.getBoundingClientRect();renderer.setSize(width,height,false);camera.aspect=width/Math.max(height,1);camera.updateProjectionMatrix()})
+  size.observe(node)
+  const materials:THREE.MeshStandardMaterial[]=[]
+  function render(now:number){
+    frame=0
+    if(!node||disposed||document.hidden||timeline.current>2.12||!loaded)return
+    const p=Math.max(0,timeline.current),f=focus.current
+    const breath=Math.pow(Math.max(0,Math.sin(now*.0054)),12)*.017
+    rig.scale.set(1+breath,1-breath*.4,1+breath)
+    rig.rotation.set(.05+p*.15,-.23+p*.56+f*.08,-.09+p*.11)
+    camera.position.set(.08*p, .14*p+(f===1?.12:0), 4.9-1.1*p-.47*p*p)
+    camera.lookAt(0,p*.23,0)
+    const dissolve=THREE.MathUtils.smoothstep(p,1.18,1.91)
+    for(const mat of materials)mat.opacity=1-dissolve
+    line.opacity=.13*Math.sin(dissolve*Math.PI)
+    renderer.render(scene,camera)
+    node.dataset.ready='true'
+    frame=requestAnimationFrame(render)
   }
-  function vessel(path: (t: number) => Point, radius: number, n: number) {
-    for (let i = 0; i <= n; i++) {
-      const t = i / n
-      const [x, y, z] = path(t)
-      const next = path(t + 0.001)
-      const angle = Math.atan2(next[1] - y, next[0] - x) + Math.PI / 2
-      const ring: Point[] = []
-      for (let j = 0; j <= 52; j++) {
-        const a = (tau * j) / 52,
-          r = radius * (1 - 0.14 * t) * (1 + 0.045 * Math.cos(a * 5))
-        ring.push([
-          x + r * Math.cos(a) * Math.cos(angle),
-          y + r * Math.cos(a) * Math.sin(angle),
-          z + r * Math.sin(a),
-        ])
+  const wake=()=>{if(!frame&&!disposed)frame=requestAnimationFrame(render)}
+  const lost=()=>{delete node.dataset.ready;cancelAnimationFrame(frame);frame=0;loaded=false}
+  renderer.domElement.addEventListener('webglcontextlost',lost)
+  const abort=new AbortController()
+  fetch('/heart.glb',{signal:abort.signal}).then(response=>{if(!response.ok)throw Error();return response.arrayBuffer()}).then(bytes=>new GLTFLoader().parseAsync(bytes,'/')).then(model=>{
+    const object=model.scene
+    const bounds=new THREE.Box3().setFromObject(object)
+    const pivot=new THREE.Group();pivot.add(object)
+    const centre=bounds.getCenter(new THREE.Vector3())
+    object.position.sub(centre)
+    pivot.scale.setScalar(2.15/bounds.getSize(new THREE.Vector3()).y)
+    const meshes:THREE.Mesh[]=[]
+    object.traverse(child=>{if(child instanceof THREE.Mesh)meshes.push(child)})
+    for(const mesh of meshes){
+      resources.add(mesh.geometry)
+      for(const material of Array.isArray(mesh.material)?mesh.material:[mesh.material]){
+        resources.add(material)
+        for(const value of Object.values(material))if(value instanceof THREE.Texture)resources.add(value)
+        if(material instanceof THREE.MeshStandardMaterial){material.transparent=true;materials.push(material)}
       }
-      bands.push(ring)
+      if(!disposed)mesh.add(new THREE.Mesh(mesh.geometry,line))
     }
-  }
-  vessel(
-    (t) => [
-      -0.22 + 0.9 * t,
-      -0.45 - 1.95 * t * (1 - t) - 0.32 * Math.sin(Math.PI * t) - 0.16 * t,
-      -0.14 + 0.18 * Math.sin(t * Math.PI),
-    ],
-    0.245,
-    57,
-  )
-  vessel((t) => [-0.25 - 0.19 * t, -0.42 - 0.65 * t, 0.22 - 0.15 * t], 0.17, 32)
-  vessel(
-    (t) => [
-      -0.22 + 0.96 * t,
-      -0.4 - 0.38 * Math.sin((t * Math.PI) / 2),
-      0.38 + 0.12 * Math.sin(t * Math.PI),
-    ],
-    0.176,
-    45,
-  )
-  for (let k = 0; k < 3; k++)
-    vessel(
-      (t) => [0.035 + k * 0.16 + (k - 1) * 0.1 * t, -1.13 - (0.28 - 0.045 * k) * t, -0.09],
-      0.077,
-      14,
-    )
-  return bands
-}
-
-// The projection and depth lighting run on the GPU in a single point draw.
-const vertexSource = `
-attribute vec3 point;
-uniform float yaw;
-uniform float scale;
-uniform vec2 viewport;
-varying float light;
-void main() {
-  float x = point.x * cos(yaw) - point.z * sin(yaw);
-  float depth = point.z * cos(yaw) + point.x * sin(yaw);
-  float lens = 3.8 / (3.8 - depth);
-  vec2 projected = vec2(x * .98 - point.y * .18, -point.y * .98 - x * .18);
-  gl_Position = vec4(vec2(-.02, -.06) + projected * scale * lens * 2.0 / viewport, 0., 1.);
-  gl_PointSize = max(1., scale * .0068 * lens);
-  light = clamp((depth + .8) * .45 + .22 - x * .25 - point.y * .11, 0., 1.);
-}`
-const fragmentSource = `
-precision mediump float;
-varying float light;
-void main() {
-  gl_FragColor = vec4(mix(vec3(.14,.39,.66),vec3(.83,.98,1.),light),.13+.76*light);
-}`
-
-export default function HeartScene() {
-  const ref = useRef<HTMLCanvasElement>(null)
-  useEffect(() => {
-    const canvas = ref.current
-    if (!canvas) return
-    const motion = matchMedia('(prefers-reduced-motion: reduce)')
-    function initialise() {
-      if (!canvas || motion.matches) return
-      const gl = canvas.getContext('webgl', {
-        alpha: true,
-        antialias: false,
-        depth: false,
-        powerPreference: 'low-power',
-        failIfMajorPerformanceCaveat: true,
-      })
-      if (!gl) return
-      const program = gl.createProgram()
-      if (!program) return
-      for (const [type, source] of [
-        [gl.VERTEX_SHADER, vertexSource],
-        [gl.FRAGMENT_SHADER, fragmentSource],
-      ] as const) {
-        const shader = gl.createShader(type)
-        if (!shader) {
-          gl.deleteProgram(program)
-          return
-        }
-        gl.shaderSource(shader, source)
-        gl.compileShader(shader)
-        gl.attachShader(program, shader)
-        gl.deleteShader(shader)
-      }
-      gl.linkProgram(program)
-      if (!gl.getProgramParameter(program, gl.LINK_STATUS)) {
-        gl.deleteProgram(program)
-        return
-      }
-      gl.useProgram(program)
-      const compact = canvas.clientWidth < 440
-      const vertices = new Float32Array(
-        geometry()
-          .filter((_, i) => !compact || i % 3 !== 0)
-          .flat(2),
-      )
-      const buffer = gl.createBuffer()
-      gl.bindBuffer(gl.ARRAY_BUFFER, buffer)
-      gl.bufferData(gl.ARRAY_BUFFER, vertices, gl.STATIC_DRAW)
-      const position = gl.getAttribLocation(program, 'point')
-      gl.enableVertexAttribArray(position)
-      gl.vertexAttribPointer(position, 3, gl.FLOAT, false, 0, 0)
-      const yawLocation = gl.getUniformLocation(program, 'yaw')
-      const viewport = gl.getUniformLocation(program, 'viewport')
-      const scale = gl.getUniformLocation(program, 'scale')
-      gl.enable(gl.BLEND)
-      gl.blendFuncSeparate(gl.SRC_ALPHA, gl.ONE_MINUS_SRC_ALPHA, gl.ONE, gl.ONE_MINUS_SRC_ALPHA)
-      let frame = 0,
-        visible = false,
-        last = 0,
-        yaw = 0,
-        target = 0
-      const draw = (now: number) => {
-        if (!visible || document.hidden || gl.isContextLost()) return
-        if (now - last >= 32 || !last) {
-          last = now
-          yaw += (target - yaw) * 0.12
-          gl.clear(gl.COLOR_BUFFER_BIT)
-          gl.uniform1f(yawLocation, -0.34 + yaw + Math.sin(now * 0.00023) * 0.09)
-          gl.drawArrays(gl.POINTS, 0, vertices.length / 3)
-          canvas.dataset.ready = 'true'
-        }
-        frame = requestAnimationFrame(draw)
-      }
-      const refresh = () => {
-        cancelAnimationFrame(frame)
-        last = 0
-        draw(performance.now())
-      }
-      const resize = new ResizeObserver(() => {
-        const ratio = Math.min(devicePixelRatio, 1.5)
-        canvas.width = Math.max(1, Math.round(canvas.clientWidth * ratio))
-        canvas.height = Math.max(1, Math.round(canvas.clientHeight * ratio))
-        gl.viewport(0, 0, canvas.width, canvas.height)
-        gl.uniform2f(viewport, canvas.width, canvas.height)
-        gl.uniform1f(scale, Math.min(canvas.width * 0.36, canvas.height * 0.31))
-        refresh()
-      })
-      resize.observe(canvas)
-      const observer = new IntersectionObserver(([entry]) => {
-        visible = entry.isIntersecting
-        refresh()
-      })
-      observer.observe(canvas)
-      const move = (event: PointerEvent) => {
-        target = (event.clientX / window.innerWidth - 0.5) * 0.55
-      }
-      const lost = () => {
-        cancelAnimationFrame(frame)
-        delete canvas.dataset.ready
-      }
-      canvas.addEventListener('webglcontextlost', lost)
-      window.addEventListener('pointermove', move)
-      document.addEventListener('visibilitychange', refresh)
-      return () => {
-        cancelAnimationFrame(frame)
-        resize.disconnect()
-        observer.disconnect()
-        window.removeEventListener('pointermove', move)
-        document.removeEventListener('visibilitychange', refresh)
-        canvas.removeEventListener('webglcontextlost', lost)
-        delete canvas.dataset.ready
-        gl.deleteBuffer(buffer)
-        gl.deleteProgram(program)
-      }
-    }
-    let cleanup = initialise()
-    const update = () => {
-      cleanup?.()
-      cleanup = initialise()
-    }
-    motion.addEventListener('change', update)
-    return () => {
-      motion.removeEventListener('change', update)
-      cleanup?.()
-    }
-  }, [])
-  return <canvas ref={ref} aria-hidden="true" />
+    if(disposed){resources.forEach(resource=>resource.dispose());return}
+    rig.add(pivot);loaded=true;wake()
+  }).catch(()=>{})
+  window.addEventListener('scroll',wake,{passive:true});document.addEventListener('visibilitychange',wake)
+  return ()=>{disposed=true;abort.abort();cancelAnimationFrame(frame);size.disconnect();window.removeEventListener('scroll',wake);document.removeEventListener('visibilitychange',wake);renderer.domElement.removeEventListener('webglcontextlost',lost);resources.forEach(resource=>resource.dispose());line.dispose();renderer.dispose();renderer.forceContextLoss();renderer.domElement.remove()}
+ },[timeline,focus])
+ return <div className="heart-render" ref={host} aria-hidden="true"/>
 }

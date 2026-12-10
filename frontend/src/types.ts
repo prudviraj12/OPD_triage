@@ -13,7 +13,7 @@ export type Language = 'auto' | 'en' | 'te' | 'hi' | 'other'
 export type Gender = 'female' | 'male' | 'nonbinary' | 'other' | 'unspecified'
 export type Status = 'awaiting_assessment' | 'emergency_assessment_required' | 'manual_review_required' |
   'awaiting_consultation' | 'under_consultation' | 'completed'
-export type Staff = { username: string; name: string; role: 'nurse' | 'observer' }
+export type Staff = { username: string; name: string; role: 'nurse' | 'observer' | 'management' }
 export type Flag = { id: string; message: string; reading?: string }
 export type Alert = {
   id: number; visit_id: number; patient_code: string; name: string; flags: Flag[]
@@ -66,6 +66,7 @@ export type DashboardData = {
   activity: { id: number; visit_id: number; name: string; created_at: string; label: string }[]
 }
 export type AnalyticsData = {
+  queue_now: Partial<Record<Status, number>>
   total: number; triage: Record<string, number>; departments: Record<string, number>
   volume: { date: string; visits: number }[]
   waiting: { median_minutes: number | null; longest_minutes: number | null; visits: number }

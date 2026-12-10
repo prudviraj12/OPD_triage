@@ -8,6 +8,7 @@ from ..config import Settings
 from ..main import create_app
 from ..models import AuditLog, Department, EmergencyAlert, NurseDecision, User, Visit, utcnow
 from ..routes.auth import PASSWORDS
+from ..routes.patient import ACTOR
 from ..schemas import IntakeInput, Registration
 from ..services.assessment import assess
 from ..services.catalog import DEPARTMENTS
@@ -35,6 +36,9 @@ REGULAR = [
 
 
 def seed_catalog(db, emergency_department: str):
+    if not db.scalar(select(User.id).where(User.username == ACTOR)):
+        db.add(User(username=ACTOR, display_name="Patient check-in", role="intake_service",
+                    password_hash="disabled", active=False))
     existing = set(db.scalars(select(Department.name)))
     for name in sorted(set(DEPARTMENTS) | {emergency_department}):
         if name not in existing:
@@ -43,6 +47,9 @@ def seed_catalog(db, emergency_department: str):
 
 
 def seed_demo(db, state):
+    if not db.scalar(select(User.id).where(User.username == "demo.management")):
+        db.add(User(username="demo.management", display_name="Demo Management", role="management",
+                    password_hash=PASSWORDS.hash(os.getenv("OPD_DEMO_PASSWORD", DEMO_PASSWORD))))
     nurse = db.scalar(select(User).where(User.username == DEMO_USER))
     if nurse is None:
         nurse = User(username=DEMO_USER, display_name="Demo Nurse", role="nurse",

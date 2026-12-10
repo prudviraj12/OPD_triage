@@ -2,15 +2,15 @@ import json
 from typing import Literal
 
 from fastapi import APIRouter, HTTPException, Query, Request
-from sqlalchemy import select
+from sqlalchemy import func, select
 
-from ..models import Department, EmergencyAlert, Patient, utcnow
+from ..models import Department, EmergencyAlert, Patient, Visit, utcnow
 from ..schemas import VisitStatus
-from ..services.catalog import DEMO_NOTICE, STATUSES, TARGETS
+from ..services.catalog import DEMO_NOTICE, STATUSES, TARGETS, WAITING
 from ..services.language import LABELS
 from ..services.reporting import alerts, analytics, dashboard, queue
 from ..services.visits import alert_data, audit, lock_visit, unacknowledged
-from .auth import Db, Nurse, Staff
+from .auth import Account, Db, Nurse, Staff
 
 router = APIRouter(prefix="/api", tags=["Nurse workspace"])
 
@@ -77,12 +77,14 @@ def main_dashboard(db: Db, _: Staff):
 
 
 @router.get("/analytics")
-def workspace_analytics(db: Db, _: Staff, days: int = Query(7, ge=1, le=30)):
-    return analytics(db, days)
+def workspace_analytics(db: Db, _: Account, days: int = Query(7, ge=1, le=30)):
+    counts = dict(db.execute(select(Visit.status, func.count(Visit.id)).where(
+        Visit.status.in_(WAITING)).group_by(Visit.status)).all())
+    return {**analytics(db, days), "queue_now": {status: counts.get(status, 0) for status in WAITING}}
 
 
 @router.get("/model-evaluation")
-def evaluation(request: Request, _: Staff):
+def evaluation(request: Request, _: Account):
     state = request.app.state
     report_path = state.settings.model_dir / "report.json"
     try:

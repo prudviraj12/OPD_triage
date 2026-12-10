@@ -6,37 +6,32 @@ test('public overview works without a staff session and launches the protected d
   const requests: string[] = []
   page.on('request', (request) => requests.push(request.url()))
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('frontline')
-  for (const label of ['Technology', 'How it works', 'Safety', 'Overview']) {
-    const link = page.getByRole('navigation').getByRole('link', { name: label, exact: true })
-    await link.click()
-    await expect(page.locator((await link.getAttribute('href')) as string)).toBeInViewport()
-  }
-  await page.getByRole('button', { name: 'Arrival order' }).click()
-  await expect(page.locator('.queue-demo li').first()).toContainText('Patient A')
-  await page.getByRole('button', { name: 'Clinical priority' }).click()
-  await expect(page.locator('.queue-demo li').first()).toContainText('Patient B')
-  await page.getByRole('button', { name: 'हिन्दी' }).click()
-  await expect(page.locator('.language-demo blockquote')).toHaveAttribute('lang', 'hi')
-  await page.getByRole('button', { name: 'Confirm example symptoms' }).click()
-  await expect(page.getByRole('button', { name: 'Symptoms confirmed in this example' })).toBeDisabled()
-  await page.getByRole('button', { name: 'Level 4' }).click()
-  await expect(page.locator('.level-detail')).toContainText('Less Urgent')
-  for (const tab of await page.locator('.preview-tabs button').all()) {
+  await expect(page.getByRole('heading', {level:1})).toContainText('Every second')
+  await page.getByRole('link',{name:'How it works',exact:true}).click()
+  await expect(page.locator('#how-it-works')).toBeInViewport()
+  await page.getByRole('button',{name:'हिन्दी'}).click()
+  await expect(page.locator('#language blockquote')).toHaveAttribute('lang','hi')
+  await page.getByRole('button',{name:'Confirm example review'}).click()
+  await expect(page.getByRole('button',{name:'Example reviewed'})).toBeDisabled()
+  await page.getByRole('button',{name:'L4',exact:true}).click()
+  await expect(page.locator('#safety .aside-note')).toContainText('Less Urgent')
+  await page.getByText('Compare queue ordering').click()
+  await page.getByRole('button',{name:'Arrival order'}).click()
+  await expect(page.locator('#hospital ol li').first()).toContainText('Patient A')
+  await page.getByRole('button',{name:'Clinical priority'}).click()
+  await expect(page.locator('#hospital ol li').first()).toContainText('Patient B')
+  await page.getByText('Preview the nurse workspace').click()
+  for (const tab of await page.locator('#hospital details').nth(1).getByRole('button').all()) {
     await tab.click()
-    await expect
-      .poll(() =>
-        page.locator('.preview-section img').evaluate((img) => (img as HTMLImageElement).naturalWidth),
-      )
-      .toBeGreaterThan(0)
+    await expect.poll(()=>page.locator('#hospital details img').evaluate(img=>(img as HTMLImageElement).naturalWidth)).toBeGreaterThan(0)
   }
   expect(requests.some((url) => url.includes('/api/'))).toBe(false)
-  await page.getByRole('link', { name: 'Launch clinical workspace' }).first().click()
+  await page.getByRole('link', { name: 'Launch workspace' }).first().click()
   await expect(page).toHaveURL(/\/login$/)
   await page.getByRole('button', { name: 'Sign in as demo nurse' }).click()
   await expect(page).toHaveURL(/\/workspace$/)
   await page.goto('/')
-  await expect(page.getByRole('heading', { level: 1 })).toContainText('frontline')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('Every second')
 })
 
 test('protected deep links survive sign in and load only workspace resources', async ({ page }) => {
@@ -52,7 +47,7 @@ test('protected deep links survive sign in and load only workspace resources', a
   const queue = await (await page.request.get('/api/queue?scope=waiting&sort=priority&limit=25')).json()
   await expect(page.locator('.queue-table .patient-name')).toHaveText(queue.items.map((row: {name:string}) => row.name))
   expect(
-    requests.filter((url) => /HeartScene|cardiac-study|\/previews\/|\/Landing[.-]/i.test(url)),
+    requests.filter((url) => /HeartScene|heart.glb|anatomy.webp|CareAtlas|\/previews\/|\/Landing[.-]/i.test(url)),
   ).toEqual([])
 })
 
@@ -61,9 +56,9 @@ test('mobile navigation and reduced motion', async ({ page }) => {
   await page.emulateMedia({ reducedMotion: 'reduce' })
   await page.goto('/')
   await expect(page.locator('.heart-still')).toBeVisible()
-  await expect(page.locator('.heart canvas')).toBeHidden()
+  await expect(page.locator('.heart-render canvas')).toBeHidden()
   await page.getByRole('button', { name: 'Open menu' }).click()
-  await page.getByRole('navigation').getByRole('link', { name: 'Safety' }).click()
-  await expect(page.locator('#safety')).toBeInViewport()
+  await page.getByRole('navigation').getByRole('link', { name: 'How it works' }).click()
+  await expect(page.locator('#how-it-works')).toBeInViewport()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
 })

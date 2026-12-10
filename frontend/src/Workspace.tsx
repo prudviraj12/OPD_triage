@@ -12,6 +12,7 @@ import { IntakePage } from './pages/Intake'
 import { LoginPage } from './pages/Login'
 import { QueuePage } from './pages/Queue'
 
+const Management = lazy(() => import('./pages/Management'))
 const AnalyticsPage = lazy(() => import('./pages/Analytics').then(module => ({ default: module.AnalyticsPage })))
 const EvaluationPage = lazy(() => import('./pages/Analytics').then(module => ({ default: module.EvaluationPage })))
 
@@ -39,6 +40,8 @@ export default function Workspace() {
     const internal = typeof target === 'string' && /^\/(?![\/\\])/.test(target) && target !== '/login'
     return <Navigate to={internal ? target : '/workspace'} replace />
   }
+  if (location.pathname.startsWith('/management')) return <Management staff={staff.data} />
+  if (staff.data.role === 'management') return <Navigate to="/management" replace />
   const nurse = staff.data.role === 'nurse'
   return <Routes>
     <Route element={<Shell staff={staff.data} />}>

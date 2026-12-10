@@ -2,21 +2,22 @@ import { useQuery } from '@tanstack/react-query'
 import { Activity, ChartNoAxesCombined, Clock3, Database, FlaskConical, Gauge, ShieldAlert, Siren, UsersRound } from 'lucide-react'
 import { useState, type ReactNode } from 'react'
 import { Area, AreaChart, Bar, BarChart, CartesianGrid, Cell, ResponsiveContainer, Tooltip, XAxis, YAxis } from 'recharts'
-import { api, useMeta } from '../api'
+import { api } from '../api'
 import { Empty, ErrorNotice, formatDay, formatStamp, Loading, PageHeader, Panel, percentage } from '../components/ui'
-import { languages, nlpLabels, type AnalyticsData, type ClassMetrics, type Evaluation } from '../types'
+import levels from '../../../backend/app/services/triage_labels.json'
+import { statusLabels, type Status, languages, nlpLabels, type AnalyticsData, type ClassMetrics, type Evaluation } from '../types'
 
 const palette = ['#dc4a54', '#e87d37', '#ca9719', '#30966d', '#4e78d6']
 
-export function AnalyticsPage() {
+export function AnalyticsPage({management = false}: {management?: boolean} = {}) {
   const [days, setDays] = useState(7)
-  const meta = useMeta()
+
   const query = useQuery({
     queryKey: ['analytics', days], queryFn: () => api<AnalyticsData>('/analytics?days=' + days), refetchInterval: 10000,
   })
   const data = query.data
   return <>
-    <PageHeader title="Analytics" description="Service activity calculated from stored fictional visits."
+    <PageHeader title={management ? "Hospital operations" : "Analytics"} description="Service activity calculated from stored fictional visits."
       actions={<label className="inline-select">Period <select value={days} onChange={event => setDays(Number(event.target.value))}>
         <option value={7}>Last 7 days</option><option value={14}>Last 14 days</option><option value={30}>Last 30 days</option>
       </select></label>} />
@@ -54,7 +55,7 @@ export function AnalyticsPage() {
             </ResponsiveContainer>
           </div>
           <div className="chart-legend">{Object.entries(data.triage).map(([level, count]) => <span key={level}>
-            <span className={'level-dot level-' + level} />{meta.data?.levels[Number(level)] ?? 'Level ' + level}: <strong>{count}</strong>
+            <span className={'level-dot level-' + level} />{levels[level as keyof typeof levels] ?? 'Level ' + level}: <strong>{count}</strong>
           </span>)}</div>
         </Panel>
         <Panel title="Department distribution" description="Visits with a confirmed department">
@@ -64,6 +65,10 @@ export function AnalyticsPage() {
             )}
           </div> : <Empty title="No confirmed departments in this period" />}
         </Panel>
+        {management && <Panel title="Current queue" description="Patients waiting now, across all arrival dates">
+          <dl className="detail-list">{Object.entries(data.queue_now).map(([status, count]) =>
+            <div key={status}><dt>{statusLabels[status as Status]}</dt><dd>{count}</dd></div>)}</dl>
+        </Panel>}
         <Panel title="Waiting times" description="Arrival to the start of consultation">
           <dl className="reading-grid analytics-readings">
             <div className="reading"><dt>Visits with a recorded start</dt><dd>{data.waiting.visits}</dd></div>

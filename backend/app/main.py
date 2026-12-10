@@ -11,7 +11,7 @@ from starlette.exceptions import HTTPException
 
 from .config import Settings
 from .database import make_engine, make_session_factory
-from .routes import auth, visits, workspace
+from .routes import auth, patient, visits, workspace
 from .safety.engine import SafetyRules
 from .services.assessment import ModelStore
 from .services.catalog import level_labels
@@ -80,7 +80,7 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except SQLAlchemyError:
             return JSONResponse({"status": "database_unavailable", "message": "Check the connection and database migrations."}, status_code=503)
 
-    for router in (auth.router, visits.router, workspace.router):
+    for router in (auth.router, patient.router, visits.router, workspace.router):
         app.include_router(router)
     return app
 

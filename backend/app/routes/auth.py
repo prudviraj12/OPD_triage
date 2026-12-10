@@ -29,14 +29,23 @@ def current_user(request: Request, db: Db) -> User:
         try:
             user_id = serializer(request).loads(cookie, max_age=request.app.state.settings.cookie_hours * 3600)
             user = db.get(User, user_id)
-            if user is not None and user.active and user.role in {"nurse", "observer"}:
+            if user is not None and user.active and user.role in {"nurse", "observer", "management"}:
                 return user
         except BadSignature:
             pass
     raise HTTPException(401, "Sign in with a staff account.")
 
 
-Staff = Annotated[User, Depends(current_user)]
+Account = Annotated[User, Depends(current_user)]
+
+
+def clinical_staff(user: Account) -> User:
+    if user.role not in {"nurse", "observer"}:
+        raise HTTPException(403, "Clinical staff access is required.")
+    return user
+
+
+Staff = Annotated[User, Depends(clinical_staff)]
 
 
 def nurse_only(user: Staff) -> User:
@@ -59,7 +68,7 @@ def login(data: Login, request: Request, response: Response, db: Db):
         PASSWORDS.verify(user.password_hash if user else DUMMY_HASH, data.password)
     except (InvalidHashError, VerificationError):
         raise HTTPException(401, "The username or password is incorrect.") from None
-    if user is None or not user.active or user.role not in {"nurse", "observer"}:
+    if user is None or not user.active or user.role not in {"nurse", "observer", "management"}:
         raise HTTPException(401, "The username or password is incorrect.")
     settings = request.app.state.settings
     response.set_cookie(
@@ -72,7 +81,7 @@ def login(data: Login, request: Request, response: Response, db: Db):
 
 
 @router.get("/me")
-def me(user: Staff):
+def me(user: Account):
     return staff_info(user)
 
 
