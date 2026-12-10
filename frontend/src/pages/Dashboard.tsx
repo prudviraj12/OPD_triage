@@ -12,7 +12,7 @@ const indicators = [
   { key: 'emergency', label: 'Emergency cases', icon: Siren, color: 'red' },
   { key: 'manual', label: 'Manual review', icon: ClipboardList, color: 'purple' },
   { key: 'consultation', label: 'In consultation', icon: Stethoscope, color: 'orange' },
-  { key: 'assessed', label: 'Assessed today', icon: CircleCheck, color: 'green' },
+  { key: 'completed', label: 'Completed today', icon: CircleCheck, color: 'green' },
 ] as const
 
 export function Dashboard({ nurse }: { nurse: boolean }) {
@@ -22,7 +22,7 @@ export function Dashboard({ nurse }: { nurse: boolean }) {
   })
   const data = query.data
   return <>
-    <PageHeader title="OPD Dashboard" description={<><span>{todayLabel()}</span><span className="date-dot" /><span className="live-label"><span />Live queue</span></>}
+    <PageHeader title="Dashboard" description={<><span>{todayLabel()}</span></>}
       actions={nurse && <Link to="/intake" className="button primary"><Plus size={19} />New patient</Link>} />
     {query.isPending && <Loading label="Loading the dashboard…" />}
     {query.error && <ErrorNotice error={query.error} retry={() => void query.refetch()} />}
@@ -30,7 +30,7 @@ export function Dashboard({ nurse }: { nurse: boolean }) {
       {data.open_alerts > 0 && <section className="emergency-banner" role="status">
         <div className="emergency-icon"><Siren size={22} /></div>
         <div><strong>{data.open_alerts} unacknowledged emergency {data.open_alerts === 1 ? 'alert' : 'alerts'}</strong>
-          <p>Open the emergency centre to review the flags and acknowledge the alert.</p></div>
+          <p>Review the flagged findings and acknowledge each alert.</p></div>
         <Link to="/alerts" className="button danger-button small">View alerts<ArrowRight size={16} /></Link>
       </section>}
       <div className="metric-grid">
@@ -45,7 +45,7 @@ export function Dashboard({ nurse }: { nurse: boolean }) {
           <Panel title="Patient priority queue" description={data.queue.total + ' waiting · ordered by clinical priority'}
             action={<TextLink to="/queue">View queue</TextLink>}>
             <QueueTable rows={data.queue.items} compact />
-            <div className="panel-footer"><span><span className="dot teal-dot" />Updated {formatTime(data.updated_at)}</span><span>{data.counts.completed} visits completed today</span></div>
+            <div className="panel-footer"><span><span className="dot teal-dot" />Updated {formatTime(data.updated_at)}</span><span>{data.counts.assessed} assessed today</span></div>
           </Panel>
           <Panel title="Department distribution" description="Nurse-confirmed assignments today" action={<TextLink to="/analytics">Analytics</TextLink>}>
             {Object.keys(data.departments).length ? <div className="department-list">
@@ -56,7 +56,7 @@ export function Dashboard({ nurse }: { nurse: boolean }) {
           </Panel>
         </div>
         <div className="stack">
-          <Panel title="Recent alerts" action={<Link className="icon-button" to="/alerts" aria-label="Open emergency centre"><ArrowRight size={17} /></Link>}>
+          <Panel title="Recent alerts" action={<Link className="icon-button" to="/alerts" aria-label="Open emergency alerts"><ArrowRight size={17} /></Link>}>
             {data.alerts.length ? <div className="recent-alerts">
               {data.alerts.map(alert => <Link key={alert.id} to={'/visits/' + alert.visit_id} className="recent-alert">
                 <span className={'recent-icon ' + (alert.acknowledged_at ? 'green' : 'red')}>

@@ -1,7 +1,7 @@
 import { ChevronRight, TriangleAlert } from 'lucide-react'
 import { Link } from 'react-router-dom'
 import type { QueueRow } from '../types'
-import { avatarLetters, Empty, LevelPill, StatusPill, waitingLabel } from './ui'
+import { avatarLetters, formatStamp, Empty, LevelPill, StatusPill, waitingLabel } from './ui'
 
 export function QueueTable({ rows, compact = false }: { rows: QueueRow[]; compact?: boolean }) {
   if (!rows.length) return <Empty title="No patients in this view" description="Change the filters or register a new patient." />
@@ -14,7 +14,7 @@ export function QueueTable({ rows, compact = false }: { rows: QueueRow[]; compac
         return <tr key={row.id} role="row" className={emergency ? 'emergency-row' : undefined}>
           <td role="cell"><div className="patient-cell">
             <span className={'patient-avatar avatar-' + (row.id % 4)} aria-hidden="true">{avatarLetters(row.name)}</span>
-            <span><Link className="patient-name" to={'/visits/' + row.id}>{row.name}</Link><small>{row.patient_code} · {row.age} yr</small></span>
+            <span><Link className="patient-name" to={'/visits/' + row.id}>{row.name}</Link><small>{row.patient_code} · {row.age} yr</small>{!compact && <small>Arrived {formatStamp(row.arrival)}</small>}</span>
           </div></td>
           <td role="cell"><LevelPill level={row.priority} emergency={emergency} /></td>
           <td role="cell">{row.department ?? <span className="muted">—</span>}</td>

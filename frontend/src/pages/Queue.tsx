@@ -27,7 +27,7 @@ export function QueuePage({ nurse }: { nurse: boolean }) {
   }
   const count = results.data?.total ?? 0
   return <>
-    <PageHeader title="Patient queue" description="Review waiting patients and track consultation status."
+    <PageHeader title="Patient queue"
       actions={nurse && <Link to="/intake" className="button primary"><Plus size={19} />New patient</Link>} />
     <Panel title="Queue filters" action={<button type="button" className="text-button" onClick={() => {
       setFilters(defaults); setSearch(''); setPage(0)

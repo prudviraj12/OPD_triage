@@ -1,9 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 
 async function login(page: Page) {
-  await page.goto('/')
+  await page.goto('/workspace')
   await page.getByRole('button', { name: 'Sign in as demo nurse' }).click()
-  await expect(page.getByRole('heading', { name: 'OPD Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
 }
 
 async function loadIntake(page: Page, scenario: string, name: string) {
@@ -94,7 +94,7 @@ test('Telugu confirmation, unavailable measurements, model evaluation and mobile
   await page.setViewportSize({ width: 390, height: 844 })
   await page.getByRole('button', { name: 'Open navigation' }).click()
   await page.getByRole('navigation', { name: 'Staff navigation' }).getByRole('link', { name: 'Dashboard' }).click()
-  await expect(page.getByRole('heading', { name: 'OPD Dashboard' })).toBeVisible()
+  await expect(page.getByRole('heading', { name: 'Dashboard' })).toBeVisible()
   await expect(page.getByRole('heading', { name: 'Patient priority queue' })).toBeVisible()
   expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
   await page.screenshot({ path: info.outputPath('dashboard-mobile.png'), fullPage: true })

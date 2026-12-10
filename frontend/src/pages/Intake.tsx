@@ -160,12 +160,12 @@ function IntakeForm({ initial, visit, returning }: { initial: Form; visit?: Visi
 
   return <>
     <Link to={back} className="back-link"><ArrowLeft size={16} />{visit ? 'Back to assessment' : returning ? 'Back to history' : 'Back to queue'}</Link>
-    <PageHeader title={visit ? 'Reassess patient' : returning ? 'Register returning patient' : 'Register new patient'}
+    <PageHeader title={visit ? 'Reassess patient' : returning ? 'Register returning patient' : 'New patient'}
       description={visit ? 'Update the intake. Previous measurements and decisions stay in visit history.' :
         'Record the complaint and available measurements for nurse assessment.'} />
     {preview?.emergency && <section className="emergency-banner in-form" role="alert">
       <div className="emergency-icon"><Siren size={23} /></div>
-      <div><strong>Emergency assessment required</strong><FlagList flags={preview.flags} /><p>Review immediately. Saving the intake records this alert in the emergency centre.</p></div>
+      <div><strong>Emergency assessment required</strong><FlagList flags={preview.flags} /><p>Review immediately. Saving the intake records this emergency alert.</p></div>
     </section>}
     {previewError && <div className="message warning" role="status"><Siren size={18} />Live emergency check unavailable. Review the readings. Saving also runs the server safety check.</div>}
     {submit.error && <ErrorNotice error={submit.error} />}
@@ -225,7 +225,7 @@ function IntakeForm({ initial, visit, returning }: { initial: Form; visit?: Visi
             {conflict && <div className="message warning full-field" role="status">Systolic and diastolic blood pressure readings conflict. Recheck the measurements.</div>}
           </div>
         </Panel>
-        <Panel title="Medical history" description="Optional context for the current visit.">
+        <Panel title="Medical history (optional)">
           <div className="form-grid">
             {noteFields.map(field => <label className="field" key={field.key}>{field.title}
               <textarea rows={2} maxLength={2000} {...register(field.key)} placeholder="Record relevant details" />
@@ -241,7 +241,8 @@ function IntakeForm({ initial, visit, returning }: { initial: Form; visit?: Visi
         </div>
       </form>
       <aside className="intake-aside stack">
-        {cases.isEnabled && <Panel title="Fictional demo cases" description="Load a scenario to fill the intake form.">
+        {cases.isEnabled && <details className="panel demo-cases" open={window.matchMedia('(min-width: 1081px)').matches || undefined}>
+          <summary>Fictional demo cases</summary>
           <div className="case-picker">
             {cases.isPending && <Loading label="Loading demo cases…" />}
             {cases.error && <ErrorNotice error={cases.error} retry={() => void cases.refetch()} />}
@@ -253,7 +254,7 @@ function IntakeForm({ initial, visit, returning }: { initial: Form; visit?: Visi
             </button>)}
             {chosen && <div className="message info"><ClipboardPlus size={17} />{chosen.description}</div>}
           </div>
-        </Panel>}
+        </details>}
         <div className="guide-card"><ShieldCheck size={19} /><div><strong>Independent safety check</strong><p>Emergency flags appear during intake. The nurse reviews model suggestions after saving.</p></div></div>
       </aside>
     </div>

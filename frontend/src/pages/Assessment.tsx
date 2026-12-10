@@ -8,7 +8,7 @@ import { Link, useLocation, useParams } from 'react-router-dom'
 import { api, useMeta, visitChanged } from '../api'
 import { ErrorNotice, FlagList, formatStamp, LevelPill, Loading, Modal, PageHeader, Panel, StatusPill } from '../components/ui'
 import {
-  languages, nlpLabels, sources, vitalFields, type Alert, type Assessment, type Meta, type Status, type VisitDetail,
+  languages, sources, vitalFields, type Alert, type Assessment, type Meta, type Status, type VisitDetail,
 } from '../types'
 
 type Review = { action: 'approve' | 'override' | 'manual'; priority?: number; department?: string; reason?: string }
@@ -102,7 +102,7 @@ export function AssessmentPage({ nurse }: { nurse: boolean }) {
             </div>)}
           </dl>
         </Panel>
-        <Panel title="Extracted symptoms" description={assessment ? nlpLabels[assessment.nlp_mode] : undefined}>
+        <Panel title="Extracted symptoms" description={assessment?.nlp_mode === 'fallback_after_nlp_failure' ? 'Language processing is limited. Review each symptom.' : undefined}>
           {assessment ? <Symptoms key={assessment.id} assessment={assessment} catalogue={meta.data?.symptoms}
             editable={editable && !decisionSaved && assessment.status !== 'emergency'} pending={run.isPending}
             confirm={symptoms => run.mutate({ confirmed_symptoms: symptoms })} /> :
@@ -145,6 +145,12 @@ export function AssessmentPage({ nurse }: { nurse: boolean }) {
             {assessment.missing.length > 0 && <details className="inline-details" open={assessment.status === 'abstained' || undefined}>
               <summary>Missing data ({assessment.missing.length})</summary>
               <ul>{assessment.missing.map(field => <li key={field.field}>{field.label} · {field.state}</li>)}</ul>
+            </details>}
+            {assessment.scores && <details className="inline-details">
+              <summary>Model scores</summary>
+              <dl className="model-scores"><div><dt>Triage</dt><dd>{assessment.scores.triage.toFixed(3)}</dd></div>
+                <div><dt>Department</dt><dd>{assessment.scores.department.toFixed(3)}</dd></div></dl>
+              <p>Raw classifier scores. Clinical probabilities have not been calibrated.</p>
             </details>}
             {assessment.features.length > 0 && <details className="inline-details">
               <summary>Inputs used in this assessment</summary>

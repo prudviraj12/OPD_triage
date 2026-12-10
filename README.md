@@ -15,13 +15,13 @@ setup.bat
 start.bat
 ```
 
-Open the [nurse workspace](http://127.0.0.1:5173) or [FastAPI documentation](http://127.0.0.1:8000/docs). Sign in with **demo.nurse** and **TriageDemo!26**, or choose **Sign in as demo nurse**. Setup installs packages in `.venv` and `frontend/node_modules`, applies migrations, trains local demo classifiers when needed, and seeds the fictional workspace. Start runs both services on loopback. Ctrl+C stops the frontend and backend.
+Open the [public overview](http://127.0.0.1:5173/), [nurse workspace](http://127.0.0.1:5173/workspace), or [FastAPI documentation](http://127.0.0.1:8000/docs). Sign in with **demo.nurse** and **TriageDemo!26**, or choose **Sign in as demo nurse**. Setup installs packages in `.venv` and `frontend/node_modules`, applies migrations, trains local demo classifiers when needed, and seeds the fictional workspace. Start runs both services on loopback. Ctrl+C stops the frontend and backend.
 
 ### Database settings
 
 PostgreSQL is the primary database. Set `DATABASE_URL` in `.env` to `postgresql+psycopg://USER:PASSWORD@127.0.0.1:5432/opd_triage` using a project account and an existing database. Percent-encode URL special characters in the password. Run `setup.bat` to migrate and seed. The project workspace on this workstation uses isolated PostgreSQL 18 on port `55432` with an application role. `start.bat` can restart that local cluster when its project configuration is present.
 
-With `DATABASE_URL` blank, the app uses SQLite in `.opd/demo.sqlite3`. A fresh setup without a database URL uses this fallback and works without Docker. The sidebar and `/api/health` show the active database. See [.env.example](.env.example) for settings. Use `OPD_FRONTEND_PORT` and `OPD_API_PORT` if the standard ports are occupied.
+With `DATABASE_URL` blank, the app uses SQLite in `.opd/demo.sqlite3`. A fresh setup without a database URL uses this fallback and works without Docker. The diagnostic endpoint `/api/health` reports the active database. See [.env.example](.env.example) for settings. Use `OPD_FRONTEND_PORT` and `OPD_API_PORT` if the standard ports are occupied.
 
 ### Local multilingual model
 
@@ -126,9 +126,8 @@ run_tests.bat --browser
 seed_demo.bat
 ```
 
-Verification on this workstation passed 20 Pytest tests, 5 Vitest tests, 3 Playwright Chrome workflows and the TypeScript/Vite build. Alembic ran against PostgreSQL 18 and SQLite. The live PostgreSQL smoke check verified sign-in, queue, activity and Swagger. A repeat of the 225-record holdout with local Transformers produced 75.0% system emergency recall and 23.1% abstention, with warm assessment p50 of 4.8 ms and p95 of 20.6 ms.
+Redesign verification passed 20 Pytest tests, 5 Vitest tests, 6 Playwright Chrome workflows and the TypeScript/Vite build. See the [UI progress report](UI_PROGRESS.md) for the route and visual checks. Alembic ran against PostgreSQL 18 and SQLite. The live PostgreSQL smoke check verified sign-in, queue, activity and Swagger. A repeat of the 225-record holdout with local Transformers produced 75.0% system emergency recall and 23.1% abstention, with warm assessment p50 of 4.8 ms and p95 of 20.6 ms.
 
 The browser tests use an installed Chrome by default and a separate temporary SQLite database. Set `OPD_PLAYWRIGHT_CHANNEL=msedge` to use Edge. Browser test servers use ports `5174` and `8001`. The seed command is safe to rerun and preserves existing visits.
 
 Safety rules and provisional labels live in [demo_rules.json](backend/app/safety/demo_rules.json) and [triage_labels.json](backend/app/services/triage_labels.json). The BP and oxygen demo triggers use the supplied illustrative readings. The models require six complete vitals, severity and duration before suggesting a nonemergency priority. The matcher covers a limited set of expressions, and the synthetic model abstains on pediatric ages outside its training support. Real-world use would require a validated clinical protocol, local language evaluation, calibrated scores, privacy review and a deployment assessment. Use fictional patient records in this demonstration.
-"# OPD_triage" 

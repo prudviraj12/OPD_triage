@@ -19,7 +19,7 @@ function PatientDirectory() {
     queryFn: () => api<{ items: PatientListItem[] }>('/patients' + queryString({ q: deferred })),
   })
   return <>
-    <PageHeader title="Patient history" description="Find visits, reassessments and nurse decisions by patient." />
+    <PageHeader title="Patient history" />
     <Panel title="Patient directory" description="Up to 30 matching patients, ordered by most recent visit.">
       <div className="directory-search">
         <label className="field">Search patient history<span className="input-leading"><Search size={18} /><input

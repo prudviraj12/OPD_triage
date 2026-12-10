@@ -24,7 +24,7 @@ export function AlertsPage({ nurse }: { nurse: boolean }) {
   })
   const count = query.data?.total ?? 0
   return <>
-    <PageHeader title="Emergency centre" description="Review independent safety alerts and record staff acknowledgement." />
+    <PageHeader title="Emergency alerts" />
     <Panel title={acknowledged ? 'Acknowledged alerts' : 'Active emergency alerts'}
       description={count + (count === 1 ? ' alert' : ' alerts')}
       action={<div className="segmented" aria-label="Filter emergency alerts">

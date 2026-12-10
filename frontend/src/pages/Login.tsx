@@ -3,10 +3,9 @@ import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, ClipboardPlus, Eye, EyeOff, LockKeyhole, ShieldCheck, Siren, UsersRound } from 'lucide-react'
 import { useState } from 'react'
 import { useForm } from 'react-hook-form'
-import { useLocation, useNavigate } from 'react-router-dom'
 import { z } from 'zod'
 import { api } from '../api'
-import { Brand } from '../components/Shell'
+import { Brand } from '../components/Brand'
 import { ErrorNotice } from '../components/ui'
 import { notice, type Staff } from '../types'
 
@@ -19,26 +18,20 @@ const demo = { username: 'demo.nurse', password: 'TriageDemo!26' }
 
 export function LoginPage({ error }: { error?: unknown }) {
   const cache = useQueryClient()
-  const navigate = useNavigate()
-  const location = useLocation()
   const [visible, setVisible] = useState(false)
   const { register, handleSubmit, reset, formState: { errors } } = useForm<Credentials>({
     resolver: zodResolver(loginSchema),
   })
   const login = useMutation({
     mutationFn: (data: Credentials) => api<Staff>('/auth/login', { method: 'POST', data }),
-    onSuccess: staff => {
-      cache.setQueryData(['staff'], staff)
-      const path = location.state?.from
-      navigate(typeof path === 'string' && path.startsWith('/') && !path.startsWith('//') ? path : '/', { replace: true })
-    },
+    onSuccess: staff => { cache.setQueryData(['staff'], staff) },
   })
   return <main className="login-page">
     <div className="login-layout">
       <section className="login-brand-panel">
-        <Brand />
+        <a href="/" aria-label="OPD Triage overview"><Brand /></a>
         <div className="login-brand-copy">
-          <h1>OPD Triage <br />Assistant</h1>
+          <h1>The clinical <br />workspace.</h1>
           <p>A staff workspace for recording intake, flagging emergencies, and reviewing the patient queue.</p>
           <ul>
             <li><ClipboardPlus size={19} />Patient intake and vital signs</li>
@@ -73,7 +66,6 @@ export function LoginPage({ error }: { error?: unknown }) {
           </form>
           <div className="demo-login">
             <div className="demo-login-title"><ShieldCheck size={18} /><strong>Demonstration account</strong></div>
-            <p><code>demo.nurse</code> <span>·</span> <code>TriageDemo!26</code></p>
             <button className="button secondary small" type="button" disabled={login.isPending} onClick={() => { reset(demo); login.mutate(demo) }}>Sign in as demo nurse</button>
           </div>
         </div>
