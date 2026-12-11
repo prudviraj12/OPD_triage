@@ -1,0 +1,6 @@
+@echo off
+setlocal
+cd /d "%~dp0"
+if not exist "..\.venv\Scripts\python.exe" (echo Run setup.bat first. & exit /b 1)
+"..\.venv\Scripts\python.exe" -m ml.h1 prepare
+exit /b %errorlevel%
