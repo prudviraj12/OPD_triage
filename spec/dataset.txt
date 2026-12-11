@@ -1,0 +1,1269 @@
+# ROLE: AUTONOMOUS SENIOR SOFTWARE ENGINEER, MACHINE LEARNING ENGINEER, DATA SCIENTIST AND HEALTHCARE SAFETY ENGINEER
+
+You are responsible for transforming my existing OPD Triage Assistant MVP into a complete, competition-ready solution that complies with the official H1 hackathon problem statement.
+
+Existing repository:
+
+https://github.com/prudviraj12/OPD_triage
+
+Official problem package:
+
+`H1_OPD_Triage_Assistant.zip`
+
+The ZIP is available locally inside the project directory or at a path I will provide.
+
+This is an implementation task, not a planning or advisory task.
+
+You must inspect, modify, replace, implement, train, test, evaluate and verify the actual project.
+
+Do not simply provide instructions or recommendations.
+
+---
+
+# 1. PRIMARY OBJECTIVE
+
+Our existing project was developed before receiving the official dataset and complete competition requirements.
+
+It already contains:
+
+- React and TypeScript frontend.
+- FastAPI backend.
+- PostgreSQL database.
+- SQLite fallback.
+- XGBoost machine learning models.
+- Multilingual complaint processing.
+- Emergency escalation rules.
+- Patient registration.
+- Nurse workspace.
+- Patient portal.
+- Management portal.
+- Patient queue.
+- Patient history.
+- Emergency alerts.
+- Model evaluation.
+- Nurse approval and override.
+- Cinematic 3D landing page.
+- Automated tests.
+
+However, some components were designed using assumptions and our own synthetic dataset.
+
+Now that the official ZIP is available, the official package must become the single source of truth for competition requirements.
+
+Replace all incompatible assumptions, data schemas, model outputs, safety rules and evaluation mechanisms.
+
+Preserve existing functionality wherever it remains compatible.
+
+Do not unnecessarily rebuild the entire project.
+
+The final application must remain clinician-assisting, not clinician-replacing, and must never be presented as clinically validated.
+
+# 2. MANDATORY INITIAL AUDIT
+
+Before making implementation changes:
+
+1. Inspect the entire existing repository.
+2. Inspect the current Git status.
+3. Identify uncommitted changes and preserve them.
+4. Locate and safely extract the official ZIP into a Git-ignored local directory.
+5. Read every official document and inspect every CSV schema.
+6. Read the official evaluation program and baseline implementation.
+7. Compare the current project against the official requirements.
+8. Identify every incompatible component.
+9. Create an implementation checklist.
+10. Record progress in a development document inside the code directory.
+
+The official package contains:
+
+- README.md
+- data/triage_primer.md
+- data/intake_train.csv
+- data/train_labels.csv
+- data/intake_test.csv
+- data/arrival_log.csv
+- data/departments.csv
+- data/red_flag_codes.csv
+- baseline/baseline.py
+- evaluate.py
+- sample_submission.csv
+
+Read these files directly.
+
+Do not rely solely on the descriptions in this prompt.
+
+If this prompt conflicts with the official package, follow the official package and document the discrepancy.
+
+Ask me questions only when an essential decision cannot reasonably be made from the repository or official instructions.
+
+Otherwise, proceed autonomously.
+
+# 3. PROTECT THE EXISTING PROJECT
+
+Create a safe development branch, such as:
+
+`official-h1-integration`
+
+Preserve the existing working MVP.
+
+Do not:
+
+- Delete existing functional features without justification.
+- Overwrite unrelated user changes.
+- Delete database records unnecessarily.
+- Remove the existing landing page.
+- Remove the patient, nurse or management portals.
+- Commit credentials.
+- Commit the official dataset.
+- Force-push changes.
+- Push to GitHub without my approval.
+- Fabricate test results or model performance.
+
+Use database migrations rather than destructive schema resets.
+
+# 4. OFFICIAL DATASET INTEGRATION
+
+Replace the development-only dataset as the primary competition training source.
+
+The official dataset contains:
+
+- 21,455 labelled training visits.
+- 8,872 unlabelled test visits.
+- 30,327 total visits in the arrival log.
+- 13 official departments.
+- 30 official red-flag codes.
+
+Join `intake_train.csv` and `train_labels.csv` using `visit_id`.
+
+Validate:
+
+- Unique visit IDs.
+- Correct one-to-one joins.
+- Missing records.
+- Duplicate records.
+- Invalid labels.
+- Unexpected values.
+- Correct data types.
+- Missing-value distributions.
+- Class imbalance.
+- Department distributions.
+- Red-flag distributions.
+- Assessable and unassessable cases.
+
+Do not invent patient identities. The official dataset contains separate visits with no patient identity linking them.
+
+Do not use visit_id as a predictive feature.
+
+Keep the official test data completely separate from labelled training and validation data.
+
+Do not use hidden test labels, external answer files or leaked information.
+
+The official test set is for final prediction generation only.
+
+# 5. REPLACE THE INCOMPATIBLE INTAKE SCHEMA
+
+The official intake schema contains:
+
+- visit_id
+- arrival_ts
+- age_years
+- age_months
+- sex
+- pregnant
+- arrival_mode
+- bp_systolic
+- bp_diastolic
+- pulse_bpm
+- temp_c
+- spo2_pct
+- chief_complaint
+- known_conditions
+- current_medications
+
+The existing project uses additional fields that are not available in the official dataset.
+
+Update the following consistently:
+
+- Pydantic schemas.
+- Database models.
+- Alembic migrations.
+- FastAPI endpoints.
+- Patient registration.
+- Nurse intake form.
+- Patient self-registration.
+- Assessment pipeline.
+- Feature extraction.
+- Model training.
+- Prediction generation.
+- Frontend TypeScript types.
+- Validation rules.
+- Automated tests.
+
+Add support for:
+
+- Age in completed years.
+- Age in months for children under two years.
+- Pregnancy status.
+- Arrival mode.
+- Official sex categories.
+- Official vital measurements.
+- Free-text conditions and medications.
+
+Respiratory rate, symptom duration and symptom severity are not separate fields in the official dataset.
+
+Do not require these fields for a prediction.
+
+They may remain optional supplementary fields in the application if useful, but their absence must not automatically trigger abstention.
+
+Do not fabricate missing values simply to satisfy the old model schema.
+
+# 6. BUILD A ROBUST VITAL-SIGN CLEANING ENGINE
+
+The official dataset intentionally contains missing, incorrect and mis-entered vital signs.
+
+Create a reusable preprocessing module shared by:
+
+- Training.
+- Validation.
+- Batch prediction.
+- Live application inference.
+- Independent emergency rules.
+
+Follow the official primer's definition of usable vital signs.
+
+Handle:
+
+- Missing measurements.
+- BP recorded as zero.
+- Incomplete BP pairs.
+- Implausible measurements.
+- Reversed or contradictory BP readings.
+- Fahrenheit temperatures recorded in Celsius columns.
+- Incorrect digits.
+- Impossible oxygen saturation values.
+- Missing infant age information.
+- Unknown pregnancy status.
+
+Preserve original measurements separately from cleaned measurements.
+
+Record whether each measurement is:
+
+- Valid.
+- Missing.
+- Converted.
+- Suspicious.
+- Invalid.
+
+Do not silently convert uncertain values into apparently normal readings.
+
+When suspicious values may indicate an emergency, trigger an appropriate urgent nurse-review pathway.
+
+Implement tests for all preprocessing cases.
+
+# 7. REPLACE THE EXISTING EMERGENCY RULE ENGINE
+
+This is a mandatory competition requirement.
+
+The existing project contains a limited demonstration rule set that escalates flagged emergencies to Level 1.
+
+Replace it with a complete implementation of the official triage primer.
+
+Read Sections 2, 3, 4, 7 and 8 carefully.
+
+Implement the official decision hierarchy:
+
+1. Level 1 — Resuscitation.
+2. Level 2 — Emergent.
+3. Level 3 — Urgent.
+4. Level 4 — Less urgent.
+5. Level 5 — Non-urgent.
+
+Implement independent, hard-coded escalation rules for:
+
+- Level 1 emergency conditions.
+- Level 2 danger-zone vital signs.
+- Age-dependent heart-rate thresholds.
+- Age-dependent blood-pressure thresholds.
+- Infant-specific rules.
+- Pregnancy-specific blood-pressure rules.
+- Critical oxygen saturation.
+- Hypothermia.
+- Infant fever.
+- Red-flag symptoms.
+- Amber vital signs.
+- Infant minimum-priority requirements.
+
+Use the exact thresholds, comparison operators and age bands from the official primer.
+
+Do not substitute thresholds from the previous demonstration configuration.
+
+The rule engine must run independently of machine learning.
+
+The model must never downgrade a mandatory rule-based escalation.
+
+A valid Level 1 rule must override a Level 2 or lower prediction.
+
+A valid Level 2 rule must prevent a Level 3, 4 or 5 prediction.
+
+An applicable amber rule must prevent inappropriate Level 4 or 5 predictions.
+
+If a critical rule is triggered, return a result immediately without waiting for unnecessary NLP or model operations.
+
+Keep an auditable explanation of:
+
+- Which rule triggered.
+- Which input triggered it.
+- Original and cleaned values.
+- Resulting priority.
+- Whether a model prediction was overridden.
+
+Make the hard-coded escalation rules visible and demonstrable to the judges.
+
+All thresholds are competition-specific teaching rules, not clinical guidelines.
+
+# 8. IMPLEMENT ALL 30 OFFICIAL RED-FLAG CODES
+
+Replace the existing limited symptom-flag output with a complete official red-flag detection system.
+
+Load the allowed codes from `red_flag_codes.csv`.
+
+Read their full definitions in `triage_primer.md`.
+
+Support all 30 codes exactly as specified.
+
+A visit may contain multiple red flags.
+
+Treat this as a multi-label prediction problem.
+
+Combine suitable techniques such as:
+
+- Deterministic rules.
+- Context-sensitive keyword matching.
+- Multilingual phrase recognition.
+- Character-level text features.
+- Word-level text features.
+- Supervised multi-label classifiers.
+- Lightweight semantic models where beneficial.
+
+Account for:
+
+- Negation.
+- Historical symptoms versus current symptoms.
+- Conditional phrases.
+- Ambiguous wording.
+- Age-dependent symptoms.
+- Pregnancy context.
+- Existing illnesses.
+- Medication context.
+- Multiple simultaneous symptoms.
+- Spelling mistakes.
+- Transliterated complaints.
+
+Do not trigger a red flag merely because an unrelated keyword appears.
+
+Any detected red flag must enforce the appropriate minimum emergency priority according to the primer.
+
+Return official codes in the machine-readable output.
+
+Display understandable explanations in the nurse workspace.
+
+The final CSV must contain semicolon-separated official codes without duplicates.
+
+# 9. REPLACE THE DEPARTMENT CATALOGUE
+
+The current project supports only eight departments.
+
+Replace the catalogue with the exact 13 department names from `departments.csv`.
+
+Use the official CSV as the authoritative reference.
+
+Update:
+
+- Backend department catalogue.
+- Database seed records.
+- Existing department references.
+- Model classes.
+- Frontend selectors.
+- Nurse decision forms.
+- Queue filters.
+- Management charts.
+- Analytics.
+- Demo cases.
+- Automated tests.
+
+Implement the routing rules in Section 5 of the primer.
+
+Every Level 1 or Level 2 prediction must be routed to `Emergency/Casualty`.
+
+Preserve historical records through safe migrations or documented compatibility mappings.
+
+Do not silently map an old department to an unrelated official department.
+
+# 10. REBUILD THE ABSTENTION SYSTEM
+
+The official system supports:
+
+`ABSTAIN`
+
+Meaning:
+
+Cannot assess, send to nurse now.
+
+The existing system abstains too aggressively because it requires fields that are absent from the official dataset.
+
+Replace that behaviour.
+
+Implement the official Section 7 definition:
+
+A case is unassessable when the complaint contains no usable clinical information AND at most one vital sign is usable.
+
+Also implement a justified uncertainty policy for cases where the model cannot safely assess the available information.
+
+Requirements:
+
+- Missing one vital sign must not automatically cause abstention.
+- Missing optional fields must not automatically cause abstention.
+- Missing respiratory rate must not automatically cause abstention.
+- A critical safety rule must take precedence over ordinary model uncertainty.
+- Abstained cases must enter an immediate nurse-review workflow.
+- Do not classify abstention as Level 5.
+- Do not place abstained patients at the bottom of the ordinary queue.
+- Preserve explanations and detected red flags.
+
+Use the official scoring policy when tuning abstention.
+
+Do not exploit abstention merely to inflate emergency recall or the leaderboard score.
+
+Report abstention rates and their impact on nurse workload.
+
+# 11. UPGRADE MULTILINGUAL NLP
+
+The official dataset includes:
+
+- English.
+- Hinglish.
+- Transliterated Hindi.
+- Hindi in Devanagari.
+- Some Telugu.
+- Some Bengali.
+- Some Tamil.
+- Some Marathi.
+
+Complaints also contain spelling mistakes, shorthand, incomplete sentences, inconsistent punctuation, emojis and mixed languages.
+
+Upgrade the existing NLP pipeline accordingly.
+
+Preserve the original complaint text.
+
+Use a robust combination of:
+
+- Unicode normalisation.
+- Text cleaning.
+- Character n-grams.
+- Word n-grams.
+- Transliteration-aware matching.
+- Multilingual embeddings if useful.
+- Medical phrase dictionaries.
+- Contextual negation detection.
+- Supervised learning from official labels.
+
+Do not assume every non-English complaint must be translated before assessment.
+
+Avoid external paid translation APIs.
+
+Prefer reproducible, local, free and open-source approaches.
+
+Evaluate actual performance rather than claiming language support without testing it.
+
+# 12. BUILD A COMPETITION-OPTIMISED MACHINE LEARNING SYSTEM
+
+The current XGBoost models were trained using our own generated demonstration data.
+
+Retrain and improve the system using the official labelled dataset.
+
+Do not blindly retain XGBoost if another architecture performs better.
+
+Experiment with appropriate CPU-friendly approaches, including:
+
+- Logistic regression.
+- TF-IDF character and word n-grams.
+- XGBoost.
+- LightGBM or CatBoost where justified.
+- Multilingual text embeddings.
+- Hybrid text and structured-data models.
+- Calibrated classifiers.
+- Model ensembles.
+
+Build or evaluate separate prediction components for:
+
+1. Emergency probability.
+2. Five-level triage prediction.
+3. Department recommendation.
+4. Multi-label red-flag detection.
+5. Assessability or uncertainty estimation.
+
+A dedicated emergency classifier may be useful because emergencies are rare and safety carries most of the official score.
+
+Include structured features such as:
+
+- Age.
+- Infant age in months.
+- Pregnancy.
+- Arrival mode.
+- Cleaned vital signs.
+- Missing-value indicators.
+- Relevant complaint features.
+- Known conditions.
+- Medication features.
+
+Fit all learned preprocessing, feature extraction and calibration components on training data only.
+
+Do not include target-derived information in inference features.
+
+Use only information available at the time of patient intake.
+
+Do not use future consultation information from the arrival log to predict triage.
+
+# 13. USE CHRONOLOGICAL VALIDATION
+
+The official train/test split is chronological.
+
+The labelled training period is August 3–29, 2026.
+
+The hidden test period is August 30–September 9, 2026.
+
+Create a realistic chronological development split from the labelled training period.
+
+Use earlier dates for training and later dates for validation.
+
+Where computationally feasible, use additional rolling chronological validation windows.
+
+Avoid random splitting as the only evaluation method.
+
+Keep a final labelled holdout untouched during model selection and threshold tuning.
+
+Compare every candidate model using the same evaluation data.
+
+After selecting and documenting the final configuration, retrain on the full official labelled training dataset when appropriate.
+
+Never report training-set performance as unbiased validation performance.
+
+# 14. OPTIMISE THE OFFICIAL SCORING FUNCTION
+
+This is the primary machine learning objective.
+
+The official score is:
+
+primary_score =
+0.60 × normalised_safety_score
++ 0.20 × emergency_recall
++ 0.10 × department_accuracy
++ 0.10 × red_flag_micro_F1
+
+Safety and emergency recall contribute 80% of the prediction score.
+
+The official costs include:
+
+- Missed true emergency: 20.
+- Non-emergency under-triage: 2 × level difference.
+- Over-triage: 1 × level difference, subject to the official scorer.
+- Abstention on a true emergency or unassessable case: 0.
+- Abstention on another case: 1.5.
+
+Read the actual `evaluate.py` implementation before implementing optimisation.
+
+The supplied scorer is authoritative.
+
+Do not modify the official scoring formula.
+
+Do not optimise only for conventional classification accuracy.
+
+Experiment with:
+
+- Cost-sensitive learning.
+- Emergency probability thresholds.
+- Expected-cost decision policies.
+- Probability calibration.
+- Class weighting.
+- Red-flag thresholds.
+- Selective abstention.
+- Hybrid rule-and-model inference.
+
+Measure the trade-off between emergency sensitivity, unnecessary escalation and nurse workload.
+
+Do not classify every patient as an emergency or abstain on every patient simply to exploit the metric.
+
+Select a solution that performs well under the official scoring function and remains operationally reasonable.
+
+# 15. RUN THE OFFICIAL BASELINE
+
+Execute the supplied baseline on the official training data.
+
+Use the official evaluator to reproduce the baseline results.
+
+Then generate baseline predictions for the same chronological validation subset used by our models.
+
+Compare our system against the baseline on identical records.
+
+Report:
+
+- Primary score.
+- Normalised safety score.
+- Emergency recall.
+- Emergency precision.
+- Missed emergencies.
+- Department accuracy.
+- Red-flag micro F1.
+- Exact triage accuracy.
+- Abstention rate.
+- Under-triage.
+- Over-triage.
+- Confusion matrix.
+- Inference latency.
+
+Clearly distinguish official scorer metrics from additional diagnostic metrics.
+
+Do not directly compare metrics from our old synthetic dataset against the official dataset.
+
+# 16. CREATE ONE SHARED PREDICTION PIPELINE
+
+The website and competition submission must use the same core prediction logic.
+
+Avoid building one impressive offline model for the judges and a different, weaker model for the website.
+
+Create a reusable pipeline similar to:
+
+Raw intake
+→ Input validation
+→ Vital cleaning
+→ Independent emergency rules
+→ Multilingual complaint analysis
+→ Red-flag detection
+→ Model inference
+→ Cost-sensitive decision policy
+→ Safety override
+→ Department routing
+→ Abstention decision
+→ Explainable result
+
+Ensure emergency rules can short-circuit ordinary model processing.
+
+Use the shared pipeline for:
+
+- Live nurse assessments.
+- Patient intake review.
+- Offline validation.
+- Batch test predictions.
+- Model evaluation.
+- Queue simulation.
+
+Add consistency tests demonstrating that identical inputs produce compatible live and batch outputs.
+
+# 17. GENERATE THE OFFICIAL SUBMISSION CSV
+
+Implement a reproducible command that generates:
+
+`submission/H1_predictions.csv`
+
+It must contain exactly these five columns:
+
+visit_id,triage_level,department,red_flags,confidence
+
+Requirements:
+
+- Exactly 8,872 test prediction rows.
+- One row for every official test visit.
+- No missing visit IDs.
+- No duplicate visit IDs.
+- No invented visit IDs.
+- Triage level must be 1, 2, 3, 4, 5 or ABSTAIN.
+- Department must match the official catalogue.
+- Department may be empty only when abstaining.
+- Red flags must contain valid official codes separated by semicolons.
+- Confidence must be between 0 and 1 or empty as permitted.
+- Confidence must not be fabricated.
+
+Implement a submission validation command.
+
+Validate the generated file against the official input IDs and allowed values.
+
+Use the official scorer's format-validation logic where possible.
+
+The hidden test labels are not supplied.
+
+Never claim to know the official hidden-test score.
+
+# 18. UPDATE THE NURSE WORKSPACE
+
+Preserve the existing visual design and improve its functional compatibility with the official requirements.
+
+Update the intake interface to support the official fields.
+
+The nurse should be able to:
+
+- Register a patient quickly.
+- Enter age in years or months.
+- Enter pregnancy information when applicable.
+- Select arrival mode.
+- Enter available vital signs.
+- Mark measurements unavailable.
+- Enter complaints in natural language.
+- Review detected symptoms.
+- View official red flags.
+- View the recommended triage level.
+- View the recommended department.
+- Understand why escalation occurred.
+- Confirm or override recommendations.
+- Review abstained cases immediately.
+
+Display the distinction between:
+
+- Hard-coded safety escalation.
+- Machine learning recommendation.
+- Manual nurse review.
+- Final nurse decision.
+
+Use plain, understandable terminology.
+
+Do not show technical database names, framework badges, model filenames or unnecessary development information in the clinical interface.
+
+Maintain a visible research-prototype disclaimer.
+
+The nurse workflow must remain fast enough for the official scenario of no more than 60 seconds per patient.
+
+# 19. UPDATE THE PATIENT PORTAL
+
+Preserve the existing patient portal.
+
+Align its intake fields with the official dataset.
+
+Keep it:
+
+- Mobile-friendly.
+- Simple.
+- Accessible.
+- Multilingual where supported.
+- Easy to complete.
+
+Patient submissions must enter the nurse-review workflow.
+
+Patients must not independently determine their triage level.
+
+Do not provide autonomous medical diagnoses.
+
+Do not expose another patient's records.
+
+Urgent symptoms must prompt immediate staff assistance rather than encouraging the patient to wait for the application.
+
+# 20. UPDATE THE MANAGEMENT PORTAL
+
+Replace outdated evaluation information with the actual official-dataset validation results.
+
+Display:
+
+- Patient volume.
+- Priority distribution.
+- Emergency cases.
+- Department distribution.
+- Queue congestion.
+- Waiting times.
+- Manual review cases.
+- Emergency recall.
+- Official primary score.
+- Normalised safety score.
+- Department accuracy.
+- Red-flag micro F1.
+- Baseline comparison.
+- Abstention rate.
+- Missed emergencies.
+- Model evaluation date.
+- Dataset source.
+- Evaluation scope.
+
+Clearly label training, validation and hidden-test status.
+
+Do not fabricate statistics.
+
+Management should primarily receive aggregated information and must not have unrestricted access to clinical records.
+
+# 21. IMPLEMENT THE OFFICIAL STRETCH GOAL
+
+Use `arrival_log.csv` to build a reproducible hospital queue simulation.
+
+The official scenario contains two first-contact doctors.
+
+Compare:
+
+1. First-come-first-served scheduling.
+2. Priority-based scheduling using our predicted triage levels.
+
+Use the official arrival timestamps and consultation durations.
+
+Model the actual availability of both doctors.
+
+Use a documented, non-preemptive scheduling policy unless another justified policy is explicitly selected.
+
+Patients must not be scheduled before they arrive.
+
+Preserve arrival order within equal priorities.
+
+Implement a clearly documented nurse-review policy for abstained cases.
+
+Consider starvation prevention for lower-priority patients.
+
+Calculate:
+
+- Mean emergency waiting time.
+- Median emergency waiting time.
+- 90th and 95th percentile waiting times.
+- Maximum emergency waiting time.
+- Waiting time by triage level.
+- Non-emergency waiting-time impact.
+- Doctor utilisation.
+- Emergency waiting-time reduction.
+- Percentage improvement.
+
+Use ground-truth emergency labels only for evaluating simulation outcomes on labelled visits, not for selecting the queue priority.
+
+For hidden test visits, report predicted-emergency results separately and do not describe them as true-emergency outcomes.
+
+Display the comparison in the management portal using meaningful charts.
+
+Clearly label this as a simulation, not measured real-world hospital performance.
+
+# 22. PRESERVE THE EXISTING PREMIUM LANDING PAGE
+
+The landing page is not the main priority of this implementation phase.
+
+Preserve the current:
+
+- 3D heart.
+- Cinematic animations.
+- Scroll-driven experience.
+- Patient entry point.
+- Nurse entry point.
+- Management entry point.
+- Branding.
+- Visual design.
+
+Update only content that conflicts with the official requirements.
+
+Replace outdated department counts, old metrics and inaccurate workflow descriptions.
+
+Do not introduce a new major 3D redesign during official dataset integration.
+
+Keep the clinical workspace lightweight and independent of heavy landing-page dependencies.
+
+# 23. PERFORMANCE OPTIMISATION
+
+The system should run on an ordinary student laptop without paid APIs or cloud services.
+
+Use CPU-friendly inference where possible.
+
+Optimise:
+
+- Model loading.
+- Feature extraction.
+- Text processing.
+- Database operations.
+- Batch predictions.
+- API response time.
+- Frontend rendering.
+
+Load model artifacts once and reuse them safely.
+
+Measure cold-start and warm inference latency separately.
+
+Measure end-to-end API latency separately from model-only latency.
+
+Keep the existing project goal of responses under three seconds where feasible.
+
+Report actual measured performance and any unmet targets.
+
+# 24. SECURITY AND RESPONSIBILITY
+
+Use synthetic data only.
+
+Do not introduce real patient records.
+
+Preserve and improve:
+
+- Authentication.
+- Server-enforced role-based permissions.
+- Nurse accountability.
+- Management access restrictions.
+- Patient receipt privacy.
+- Secure session handling.
+- Audit logs.
+- Input validation.
+- Database integrity.
+
+Do not expose secrets or patient records through public endpoints.
+
+Do not allow an unauthorised user to perform nurse actions.
+
+Do not present the system as a clinically validated product.
+
+Do not provide treatment prescriptions or autonomous diagnoses.
+
+# 25. COMPREHENSIVE AUTOMATED TESTING
+
+Update existing tests and add new tests covering:
+
+- Official CSV schema validation.
+- Training-label joins.
+- Missing values.
+- Invalid vital signs.
+- Fahrenheit conversion.
+- BP recorded as zero.
+- Age-dependent safety rules.
+- Infant-specific rules.
+- Pregnancy-specific rules.
+- Level 1 and Level 2 rule precedence.
+- Amber vital signs.
+- Red-flag detection.
+- Negation.
+- Multiple red flags.
+- Department routing.
+- ABSTAIN behaviour.
+- Emergency overrides.
+- Missing model artifacts.
+- Multilingual complaints.
+- Nurse approval and override.
+- Patient portal submissions.
+- Management permissions.
+- Queue prioritisation.
+- Simulation correctness.
+- Official submission formatting.
+- Live and batch inference consistency.
+- Database migrations.
+- Frontend workflows.
+
+Test threshold boundaries immediately below, at and above each official cut-off.
+
+Run:
+
+- Backend tests.
+- Frontend unit tests.
+- Browser end-to-end tests.
+- TypeScript checks.
+- Production frontend build.
+- Model validation.
+- Submission validation.
+
+Do not mark tests as passing unless they were actually executed successfully.
+
+# 26. PREPARE THE OFFICIAL PROJECT STRUCTURE
+
+The official submission requires:
+
+teamID_H1.zip
+├── README.md
+├── .gitignore
+├── submission/
+│   └── H1_predictions.csv
+└── FULL_CODE/
+    ├── frontend/
+    ├── backend/
+    ├── ml/
+    ├── tests/
+    ├── scripts/
+    └── all remaining application and prediction-generation code
+
+A LICENSE file may also be included if applicable.
+
+The internal FULL_CODE arrangement may be adapted to the existing architecture.
+
+All application code and prediction-generation code must be inside FULL_CODE.
+
+Follow the official README exactly.
+
+Perform the repository restructuring carefully, preferably after the functional integration and tests are complete.
+
+Update every affected:
+
+- Import path.
+- Startup script.
+- Configuration path.
+- Migration path.
+- Model path.
+- Asset path.
+- Test configuration.
+- Build command.
+- Documentation reference.
+
+Verify that the project works from its final directory structure.
+
+Do not create a broken submission merely to satisfy the folder naming requirement.
+
+# 27. UPDATE GITIGNORE
+
+Ensure that Git excludes:
+
+- The original official ZIP.
+- Extracted official dataset files.
+- Local data directories.
+- Downloaded model weights.
+- Generated model artifacts.
+- .env files.
+- Virtual environments.
+- node_modules.
+- Build output.
+- Python caches.
+- Local databases.
+- Temporary evaluation files.
+- Browser test artifacts.
+- Logs.
+- Credentials.
+
+Ensure that:
+
+`submission/H1_predictions.csv`
+
+is not ignored.
+
+The official instructions require the prediction CSV to be committed.
+
+Keep reproducible source code, dependency manifests, lockfiles, migrations, tests and necessary licensed application assets.
+
+Do not remove the existing licensed 3D heart asset if it is required to render the application.
+
+If excluded files are already tracked, identify them and safely remove them from Git tracking without deleting necessary local copies.
+
+Do not rewrite Git history without approval.
+
+# 28. CREATE WINDOWS COMMAND PROMPT SCRIPTS
+
+I use Windows Command Prompt.
+
+Provide convenient scripts for:
+
+- Initial setup.
+- Official dataset preparation.
+- Baseline evaluation.
+- Model training.
+- Model evaluation.
+- Test prediction generation.
+- Submission validation.
+- Queue simulation.
+- Application startup.
+- Automated testing.
+- Final submission packaging.
+
+Suggested commands:
+
+setup.bat
+
+prepare_data.bat
+
+train_models.bat
+
+evaluate_models.bat
+
+generate_submission.bat
+
+validate_submission.bat
+
+simulate_queue.bat
+
+start.bat
+
+run_tests.bat
+
+package_submission.bat
+
+These are suggested names. Adapt the existing scripts rather than creating unnecessary duplicates.
+
+Scripts must work from the final project structure.
+
+Use reliable relative paths and support paths containing spaces.
+
+Provide clear error messages if the official data or trained models are unavailable.
+
+# 29. WRITE THE FINAL PROJECT README
+
+Replace outdated project documentation with an accurate, competition-ready README.
+
+Include:
+
+- Problem statement.
+- Project objectives.
+- Official dataset details.
+- System architecture.
+- Technology stack.
+- Setup instructions.
+- Dataset placement instructions.
+- Model training instructions.
+- Prediction generation instructions.
+- Safety rule explanations.
+- Multilingual processing.
+- Model selection rationale.
+- Official validation methodology.
+- Actual evaluation results.
+- Baseline comparison.
+- Queue simulation results.
+- Patient, nurse and management workflows.
+- Demo credentials for local synthetic demonstrations, where appropriate.
+- Limitations.
+- Ethical considerations.
+- Submission instructions.
+
+Do not claim the hidden-test score is known.
+
+Do not present development-only synthetic metrics as official validation metrics.
+
+Verify the correct event name and team ID with me if the existing project and official package disagree.
+
+Read any available Participant Coding Guidelines before finalising the README.
+
+If those guidelines are unavailable, explicitly report that limitation.
+
+# 30. CREATE A JUDGES' DEMONSTRATION WORKFLOW
+
+Prepare a reliable demonstration showing:
+
+1. Patient registration.
+2. A critical vital-sign escalation.
+3. A Level 1 emergency.
+4. A Level 2 emergency.
+5. A multilingual complaint.
+6. A case containing multiple official red flags.
+7. An infant-specific safety case.
+8. A pregnancy-specific safety case.
+9. An unassessable case sent to nurse review.
+10. A routine non-emergency case.
+11. Nurse confirmation and override.
+12. Priority queue ordering.
+13. Official validation emergency recall.
+14. Official baseline comparison.
+15. FCFS versus priority-based waiting-time simulation.
+
+Use fictional or official synthetic examples only.
+
+The demonstration must explicitly show the hard-coded critical-vital escalation rules required by the organisers.
+
+# 31. AUTONOMOUS EXECUTION ORDER
+
+Complete the work in this order:
+
+Phase 1:
+Repository audit and official package extraction.
+
+Phase 2:
+Official data integration and schema migration.
+
+Phase 3:
+Vital cleaning, safety rules, department catalogue and red-flag detection.
+
+Phase 4:
+Multilingual feature extraction and model training.
+
+Phase 5:
+Cost-sensitive optimisation and official evaluation.
+
+Phase 6:
+Shared live and batch prediction pipeline.
+
+Phase 7:
+Frontend, patient portal, nurse workspace and management updates.
+
+Phase 8:
+Queue simulation and operational analytics.
+
+Phase 9:
+Prediction CSV generation and validation.
+
+Phase 10:
+Final project restructuring, documentation and comprehensive testing.
+
+Maintain a progress file so work can resume if the coding session ends.
+
+Do not stop after completing only the audit or initial implementation.
+
+Proceed through all phases unless a genuine blocker requires my input.
+
+# 32. FINAL ACCEPTANCE CRITERIA
+
+The task is complete only when:
+
+- The official ZIP has been fully inspected.
+- The official training data has been integrated.
+- All 13 departments are supported.
+- All 30 red-flag codes are supported.
+- Official Level 1 and Level 2 escalation rules are implemented.
+- Infant and pregnancy rules are implemented.
+- Missing and incorrect vital signs are handled.
+- ABSTAIN follows a justified safety policy.
+- Models are trained on official labelled data.
+- Chronological validation is performed.
+- The official evaluator has been executed.
+- Baseline comparisons are reproducible.
+- The application uses the shared prediction pipeline.
+- Patient, nurse and management portals remain functional.
+- The official test prediction CSV contains all 8,872 visits.
+- Submission format validation passes.
+- The queue simulation is implemented and documented.
+- The project follows the required FULL_CODE structure.
+- Official data and downloaded models are excluded from Git.
+- Automated tests and production builds have been executed.
+- Setup and startup instructions are verified.
+- Actual limitations and incomplete work are documented.
+
+# 33. FINAL IMPLEMENTATION REPORT
+
+After completing the work, provide a detailed report containing:
+
+1. Existing components preserved.
+2. Components replaced.
+3. New features implemented.
+4. Files created.
+5. Files modified.
+6. Files removed and reasons.
+7. Database migrations.
+8. Official dataset statistics.
+9. Model architecture and selection rationale.
+10. Official baseline validation results.
+11. Final model validation results.
+12. Emergency recall.
+13. Number of missed emergencies.
+14. Official primary score.
+15. Department accuracy.
+16. Red-flag micro F1.
+17. Abstention rate.
+18. Queue simulation results.
+19. Performance benchmarks.
+20. Test results.
+21. Submission CSV validation results.
+22. Remaining limitations.
+23. Exact commands I need to run.
+24. Whether the project is ready for hackathon submission.
+
+Do not fabricate improvements.
+
+If the model performs worse than expected, report the actual results and investigate improvements.
+
+Do not guarantee any specific leaderboard score.
+
+# FINAL DIRECTIVE
+
+Our goal is not merely to create a beautiful healthcare website.
+
+Our goal is to deliver a technically sound, safety-focused, explainable and competition-compliant OPD Triage Assistant.
+
+The official H1 package is the authoritative specification.
+
+Take ownership of the implementation.
+
+Fix every incompatible component.
+
+Replace outdated assumptions.
+
+Preserve valuable existing features.
+
+Train and evaluate the actual models.
+
+Generate the required submission.
+
+Verify the complete application.
+
+Do not settle for superficial changes.
+
+Begin by inspecting the repository and extracting the official ZIP, then proceed with implementation.
