@@ -1,10 +1,10 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { useMutation } from '@tanstack/react-query'
 import { LoaderCircle, Mic, RotateCcw, Square, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
 import { MAX_SECONDS, useVoiceRecorder, voiceSupport } from '../../hooks/useVoiceRecorder'
 import { transcribe, type FormContext, type Transcription, type VoiceLanguage } from '../../services/voiceApi'
-import { ErrorNotice } from '../../components/ui'
+import { ErrorNotice } from '../../components/common/ui'
 import { AudioWaveform } from './AudioWaveform'
 
 const LANGUAGES: { value: VoiceLanguage; label: string }[] = [

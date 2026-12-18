@@ -1,21 +1,32 @@
 import asyncio
 from contextlib import asynccontextmanager, suppress
 
-from fastapi import FastAPI, Request
-from fastapi.exceptions import RequestValidationError
+from fastapi import FastAPI
 from fastapi.middleware.cors import CORSMiddleware
 from fastapi.responses import JSONResponse
 from sqlalchemy import text
 from sqlalchemy.exc import SQLAlchemyError
-from starlette.exceptions import HTTPException
 
-from .config import Settings
-from .database import make_engine, make_session_factory
-from .routes import auth, devices, emergency, ocr, patient, returning, smart_intake, visits, voice, workspace
-from .safety.engine import SafetyRules
-from .services.assessment import ModelStore
-from .services.catalog import level_labels
-from .services.language import ComplaintProcessor
+from backend.app.core.config import Settings
+from backend.app.core.exceptions import register_exception_handlers
+from backend.app.database import make_engine, make_session_factory
+from backend.app.middleware.request_protection import add_request_protection
+from backend.app.api.routes import (
+    auth,
+    devices,
+    emergency,
+    ocr,
+    patient,
+    returning,
+    smart_intake,
+    visits,
+    voice,
+    workspace,
+)
+from backend.app.services.assessments.safety_rules import SafetyRules
+from backend.app.services.assessments.assessment import ModelStore
+from backend.app.services.assessments.catalog import level_labels
+from backend.app.services.assessments.language import ComplaintProcessor
 from .services.ocr.document_reader import DocumentReader
 from .services.speech.transcriber import Transcriber
 
@@ -53,27 +64,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["Content-Type"],
     )
 
-    @app.middleware("http")
-    async def protect_patient_responses(request: Request, call_next):
-        origin = request.headers.get("origin")
-        if request.method in {"POST", "PATCH"} and origin and origin not in settings.origins:
-            return JSONResponse({"message": "Origin is not allowed."}, status_code=403)
-        response = await call_next(request)
-        if request.url.path.startswith("/api/"):
-            response.headers["Cache-Control"] = "no-store"
-        return response
-
-    @app.exception_handler(HTTPException)
-    async def http_error(_: Request, error: HTTPException):
-        return JSONResponse({"message": str(error.detail)}, status_code=error.status_code, headers=error.headers)
-
-    @app.exception_handler(RequestValidationError)
-    async def validation_error(_: Request, error: RequestValidationError):
-        issues = [
-            {"field": ".".join(map(str, issue["loc"][1:])), "message": issue["msg"].removeprefix("Value error, ")}
-            for issue in error.errors()
-        ]
-        return JSONResponse({"message": "Check the highlighted information.", "issues": issues}, status_code=422)
+    add_request_protection(app, settings)
+    register_exception_handlers(app)
 
     @app.get("/api/health", tags=["Health"])
     def health():

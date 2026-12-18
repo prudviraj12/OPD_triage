@@ -3,7 +3,7 @@ from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
 from ...models import EmergencyRequest, Patient, User, Visit, utc_stamp, utcnow
-from ...intake_schemas.emergency import CONDITION_LABELS
+from backend.app.schemas.emergency import CONDITION_LABELS
 
 
 def request_data(db: Session, item: EmergencyRequest, now=None) -> dict:

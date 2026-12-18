@@ -4,12 +4,12 @@ import numpy as np
 import pytest
 from fastapi.testclient import TestClient
 
-from backend.app.config import Settings
+from backend.app.core.config import Settings
 from backend.app.database import Base
 from backend.app.demo.seed import DEMO_PASSWORD, DEMO_USER, seed_catalog
 from backend.app.main import create_app
 from backend.app.models import User
-from backend.app.routes.auth import PASSWORDS
+from backend.app.core.security import PASSWORDS
 
 
 def login(client, username=DEMO_USER):

@@ -17,7 +17,7 @@ def locate() -> tuple[str | None, str | None]:
     command = os.getenv("OPD_TESSERACT_CMD") or shutil.which("tesseract") or (str(DEFAULT_CMD) if DEFAULT_CMD.exists() else None)
     tessdata = os.getenv("OPD_TESSDATA")
     if not tessdata:
-        from ...config import WORK
+        from backend.app.core.config import WORK
         local = WORK / "tessdata"
         tessdata = str(local) if (local / "eng.traineddata").exists() else None
     return command, tessdata

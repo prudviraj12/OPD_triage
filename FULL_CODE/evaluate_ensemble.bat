@@ -1,5 +1,5 @@
 @echo off
 setlocal
 cd /d "%~dp0"
-"..\.venv\Scripts\python.exe" -u -m ml.ensemble.evaluate
+"..\.venv\Scripts\python.exe" -u -m ml.experiments.ensemble.evaluate
 exit /b %errorlevel%

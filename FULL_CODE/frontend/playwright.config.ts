@@ -18,7 +18,7 @@ export default defineConfig({
     trace: 'retain-on-failure',
   },
   webServer: external ? undefined : [
-    { command: '"' + python + '" -m scripts.e2e_api', cwd: backend, url: 'http://127.0.0.1:8001/api/health', timeout: 120000 },
+    { command: '"' + python + '" -m scripts.testing.e2e_api', cwd: backend, url: 'http://127.0.0.1:8001/api/health', timeout: 120000 },
     { command: 'npm run dev -- --port 5174 --strictPort', env: { OPD_API_PORT: '8001' }, url: baseURL, timeout: 45000 },
   ],
 })

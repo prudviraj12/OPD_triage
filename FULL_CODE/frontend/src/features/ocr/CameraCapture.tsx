@@ -1,4 +1,4 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { Camera, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { microphoneError } from '../../hooks/useVoiceRecorder'

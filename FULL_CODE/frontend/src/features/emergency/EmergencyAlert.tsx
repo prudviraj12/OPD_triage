@@ -1,10 +1,10 @@
 import { useEffect } from 'react'
-import { api } from '../../api'
-import { useText } from '../../language'
+import { api } from '../../services/api'
+import { useText } from '../../app/language'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ClipboardPlus, Siren } from 'lucide-react'
 import { Link } from 'react-router-dom'
-import { ErrorNotice, waitingLabel } from '../../components/ui'
+import { ErrorNotice, waitingLabel } from '../../components/common/ui'
 import { acknowledgeEmergency, emergencyFeed, resolveEmergency, type EmergencyRequest } from '../../services/intakeApi'
 
 /** Global board of open emergency requests in the staff workspace. Polls every 3 s. One banner per

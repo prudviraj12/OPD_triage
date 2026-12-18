@@ -1,4 +1,4 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { Siren } from 'lucide-react'
 import { useState } from 'react'
 import { QuickRegistration } from './QuickRegistration'

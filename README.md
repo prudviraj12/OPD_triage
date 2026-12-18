@@ -33,11 +33,31 @@ generate_submission.bat
 validate_submission.bat
 simulate_queue.bat
 run_tests.bat --browser
-..\.venv\Scripts\python.exe -m scripts.benchmark_h1
+..\.venv\Scripts\python.exe -m scripts.evaluation.benchmark_h1
 package_submission.bat
 ```
 
 Packaging validates the predictions and archives a fresh local clone of the committed branch. Commit any intended changes before packaging. The provisional output is M1887_H1.zip. The event is Zenith 2K26. TalentAP H1 defines the technical and submission requirements. The separate Participant Coding Guidelines were unavailable. Final team-ID confirmation and review against those guidelines remain outstanding.
+
+## Repository layout
+
+```
+FULL_CODE/
+  backend/app/      FastAPI: api/ (routes, dependencies), core/, middleware/, database/, models/, schemas/, services/
+  backend/alembic/  migrations 0001-0004
+  frontend/src/     React: app/, pages/{landing,patient,nurse,management}, features/, components/, services/
+  ml/               active pipeline: data_processing, features, models, safety, inference, evaluation, training
+  ml/experiments/   research only (controlled, emergency_study, deep_learning, ensemble)
+  simulation/       two-doctor FCFS and priority scheduling
+  reports/          evaluation, simulation, performance and experiment results
+  scripts/          setup, deployment, testing, evaluation, submission
+  requirements/     base, intake, deep_learning, ensemble, emergency_study
+  tests/            safety, machine_learning, integration
+  docs/             architecture, requirements mapping, ML, features, operations
+submission/H1_predictions.csv
+```
+
+Documentation index: [FULL_CODE/docs/README.md](FULL_CODE/docs/README.md). The HC-01 requirement-by-requirement mapping is in [REQUIREMENTS_MAPPING.md](FULL_CODE/docs/problem_statement/REQUIREMENTS_MAPPING.md).
 
 ## Data and architecture
 
@@ -47,7 +67,7 @@ Training level counts are 89, 766, 3,959, 9,677 and 6,964 for Levels 1–5. Ther
 
 React and TypeScript provide the public page and three portals. FastAPI and SQLAlchemy persist original intake, assessment revisions, triggered rules, staff decisions and audit events. Migration 0003 adds nullable infant age, pregnancy and arrival mode, and seeds the official catalogue. Existing records keep their original department IDs and names, including retired departments. New decisions use the official catalogue. Optional duration, severity and respiratory rate remain available for historical compatibility.
 
-The nurse registration and batch CSV generator both use the decision function in FULL_CODE/ml/h1_model.py. An authenticated nurse may also POST a single flat official intake to /api/intake/h1-assessment. This returns an assessment without registering a fictional patient. Raw and cleaned measurements, conversion status, triggered rules and priority changes are available for review.
+The nurse registration and batch CSV generator both use the decision function in FULL_CODE/ml/inference/predictor.py. An authenticated nurse may also POST a single flat official intake to /api/intake/h1-assessment. This returns an assessment without registering a fictional patient. Raw and cleaned measurements, conversion status, triggered rules and priority changes are available for review.
 
 ## Decision policy
 
@@ -80,19 +100,19 @@ The one remaining missed emergency (OPD-DRWUF9BB, reference Level 2, predicted L
 
 ### Multilingual red-flag rules
 
-Before this revision, emergency recall was 90.59% with eight missed emergencies (primary score 0.866704). Seven were red flags written in Hindi, Telugu, Bengali, Marathi or uncommon English, for example "khansi mein bahut khoon aaya" (coughing up blood), "keetnashak chhidakte samay" (pesticide spraying), "chhatit dukhtay, dham lagtoy" (chest pain and breathlessness) and "had convulsions". The rule layer in `ml/h1_rules.py` now recognises these phrasings for severe bleeding, seizure, major trauma, cardiac chest pain, poisoning and major burns. It also treats sweating with breathlessness, vomiting, giddiness or weakness, without fever, as an atypical cardiac presentation. Chest pain on coughing is excluded from the cardiac flag.
+Before this revision, emergency recall was 90.59% with eight missed emergencies (primary score 0.866704). Seven were red flags written in Hindi, Telugu, Bengali, Marathi or uncommon English, for example "khansi mein bahut khoon aaya" (coughing up blood), "keetnashak chhidakte samay" (pesticide spraying), "chhatit dukhtay, dham lagtoy" (chest pain and breathlessness) and "had convulsions". The rule layer in `ml/safety/` now recognises these phrasings for severe bleeding, seizure, major trauma, cardiac chest pain, poisoning and major burns. It also treats sweating with breathlessness, vomiting, giddiness or weakness, without fever, as an atypical cardiac presentation. Chest pain on coughing is excluded from the cardiac flag.
 
-Every phrase was taken from, and measured on, labelled visits before August 27. On those training visits the new rules escalated 138 additional visits to Level 2 or above, and all 138 were reference Level 1 or 2. They removed 32 cardiac flags, all reference Level 3 pneumonia-type "chest pain when coughing" complaints, and lost no correct flag. On the holdout, 22 visits were newly escalated, all reference Level 1–2. The holdout misses guided which flags were examined, so the holdout figures are no longer a fully blind estimate. Rare-code recall and untested languages remain limitations. Holdout batch prediction took 1.10 seconds compared with 1.39 seconds for the baseline. Hidden truth was unavailable. See the complete scorer components, confusion matrices, script cohorts, timings and development candidates in [the evaluation report](FULL_CODE/ml/h1_results.json).
+Every phrase was taken from, and measured on, labelled visits before August 27. On those training visits the new rules escalated 138 additional visits to Level 2 or above, and all 138 were reference Level 1 or 2. They removed 32 cardiac flags, all reference Level 3 pneumonia-type "chest pain when coughing" complaints, and lost no correct flag. On the holdout, 22 visits were newly escalated, all reference Level 1–2. The holdout misses guided which flags were examined, so the holdout figures are no longer a fully blind estimate. Rare-code recall and untested languages remain limitations. Holdout batch prediction took 1.10 seconds compared with 1.39 seconds for the baseline. Hidden truth was unavailable. See the complete scorer components, confusion matrices, script cohorts, timings and development candidates in [the evaluation report](FULL_CODE/reports/evaluation/h1_results.json).
 
 ## Two-doctor simulation
 
-Each OPD day starts at 08:00 with two available doctors. The scheduler releases visits at their official arrival times, assigns the next available doctor and honours each recorded consultation duration without preemption. FCFS uses arrival time and token order. Priority scheduling uses the predicted level, then the same arrival order. Abstentions receive immediate nurse review and are simulated at priority 2. Nurse processing time is assumed zero. There is no cross-day backlog or ageing adjustment. Lower-priority patients can wait longer. The report includes the effect on non-emergency waits, tail waits, utilisation and waits by level. Ground truth is used only after scheduling to identify true emergencies on the holdout. The hidden cohort uses predicted emergency status. [Simulation results](FULL_CODE/ml/h1_simulation.json)
+Each OPD day starts at 08:00 with two available doctors. The scheduler releases visits at their official arrival times, assigns the next available doctor and honours each recorded consultation duration without preemption. FCFS uses arrival time and token order. Priority scheduling uses the predicted level, then the same arrival order. Abstentions receive immediate nurse review and are simulated at priority 2. Nurse processing time is assumed zero. There is no cross-day backlog or ageing adjustment. Lower-priority patients can wait longer. The report includes the effect on non-emergency waits, tail waits, utilisation and waits by level. Ground truth is used only after scheduling to identify true emergencies on the holdout. The hidden cohort uses predicted emergency status. [Simulation results](FULL_CODE/reports/simulation/h1_simulation.json)
 
 On the 2,285-visit holdout, priority scheduling reduced mean true-emergency wait from 14.21 to 0.89 minutes (93.73%). Median wait fell from 2.93 to 0.23 minutes, and p95 fell from 50.91 to 0.80 minutes. The longest emergency wait fell from 58.00 to 51.98 minutes. That visit is the one remaining missed emergency, which was queued at Level 5. Non-emergency mean wait increased from 16.98 to 17.52 minutes. These results describe simulated doctor availability and predicted priorities. They show a risk for individual patients when an emergency is missed.
 
 ## Application latency
 
-In 50 local routine assessments, cold model loading took 830 ms. Warm shared inference took 5.70 ms at p50 and 8.32 ms at p95. Authenticated SQLite assessment requests through the ASGI test client took 22.52 ms at p50 and 36.00 ms at p95. These timings exclude network transit. A timed usability study with nurses remains outstanding. [Benchmark](FULL_CODE/ml/h1_latency.json)
+In 50 local routine assessments, cold model loading took 830 ms. Warm shared inference took 5.70 ms at p50 and 8.32 ms at p95. Authenticated SQLite assessment requests through the ASGI test client took 22.52 ms at p50 and 36.00 ms at p95. These timings exclude network transit. A timed usability study with nurses remains outstanding. [Benchmark](FULL_CODE/reports/performance/h1_latency.json)
 
 ## Judge walkthrough
 
@@ -103,5 +123,5 @@ In 50 local routine assessments, cold model loading took 830 ms. Warm shared inf
 5. Register **Routine complaint**, approve the suggestion, then record a reasoned nurse override. Inspect its revision history and queue position. Patient receipts disclose only the nurse-confirmed department.
 6. Open Management → Model evaluation for official baseline comparison, emergency recall and simulated waiting times. Management receives aggregate views. Access to individual clinical records remains staff-restricted.
 
-The source and licence for the retained CC0 anatomical heart are documented in [the original UI progress report](FULL_CODE/UI_PROGRESS.md). [Integration checklist and verification](FULL_CODE/H1_PROGRESS.md)
+The source and licence for the retained CC0 anatomical heart are documented in [the original UI progress report](FULL_CODE/docs/development_history/UI_PROGRESS.md). [Integration checklist and verification](FULL_CODE/docs/development_history/H1_PROGRESS.md)
 

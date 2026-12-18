@@ -1,7 +1,7 @@
 from alembic import context
 
 from backend.app import models
-from backend.app.config import Settings
+from backend.app.core.config import Settings
 from backend.app.database import Base, make_engine
 
 settings = Settings.from_env()

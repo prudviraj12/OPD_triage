@@ -1,7 +1,7 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { CircleCheck, Hand, LoaderCircle, PhoneCall } from 'lucide-react'
-import { ensurePatientSession, api } from '../../api'
+import { ensurePatientSession, api } from '../../services/api'
 import type { PatientHelpStatus } from '../../services/intakeApi'
 
 type Mine = { request: PatientHelpStatus | null }

@@ -1,9 +1,9 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { useMutation, useQuery } from '@tanstack/react-query'
 import { Search, ShieldCheck, UserCheck } from 'lucide-react'
 import { useDeferredValue, useState } from 'react'
-import { api, queryString } from '../../api'
-import { ErrorNotice, formatDay, formatStamp } from '../../components/ui'
+import { api, queryString } from '../../services/api'
+import { ErrorNotice, formatDay, formatStamp } from '../../components/common/ui'
 import { patientSummary, verifyPatient, type PatientSummary, type VerifyResult } from '../../services/intakeApi'
 import type { PatientListItem } from '../../types'
 

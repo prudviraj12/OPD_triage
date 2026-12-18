@@ -1,6 +1,6 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { CheckCheck, History, Siren } from 'lucide-react'
-import { FlagList } from '../../components/ui'
+import { FlagList } from '../../components/common/ui'
 import type { Decision, Suggestions } from '../../hooks/useSmartIntake'
 import { ExtractedField } from './ExtractedFields'
 

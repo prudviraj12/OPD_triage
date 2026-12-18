@@ -9,7 +9,7 @@
 """
 import time
 
-from ..ai_runtime import installed
+from backend.app.core.ai_runtime import installed
 from . import image_processor, text_extractor
 
 MAX_BYTES = 10 * 1024 * 1024

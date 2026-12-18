@@ -10,7 +10,7 @@ depends_on = None
 
 
 def upgrade():
-    from backend.app.services.catalog import DEPARTMENTS
+    from backend.app.services.assessments.catalog import DEPARTMENTS
 
     op.add_column("intakes", sa.Column("age_months", sa.Integer()))
     op.add_column("intakes", sa.Column("pregnant", sa.String(10)))

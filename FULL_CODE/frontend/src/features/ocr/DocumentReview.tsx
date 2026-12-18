@@ -1,4 +1,4 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import type { ScanResult } from '../../services/ocrApi'
 
 function Highlighted({ text, uncertain }: { text: string; uncertain: string[] }) {

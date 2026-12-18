@@ -1,4 +1,4 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { RotateCcw, Sparkles } from 'lucide-react'
 import { useState } from 'react'
 import type { Transcription } from '../../services/voiceApi'

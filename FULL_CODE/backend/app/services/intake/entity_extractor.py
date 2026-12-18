@@ -20,7 +20,12 @@ from dataclasses import dataclass, field as dataclass_field
 from datetime import date
 from difflib import SequenceMatcher, get_close_matches
 
-from ..language import LABELS as SYMPTOM_LABELS, PHRASES as SYMPTOM_PHRASES, lexicon_extract, normalize
+from backend.app.services.assessments.language import (
+    LABELS as SYMPTOM_LABELS,
+    PHRASES as SYMPTOM_PHRASES,
+    lexicon_extract,
+    normalize,
+)
 from . import terminology as terms
 from .validators import PLAUSIBLE, parse_date, plausible, temperature_celsius
 

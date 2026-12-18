@@ -14,7 +14,7 @@ import threading
 import time
 
 from . import audio_processor, language_detector
-from ..ai_runtime import installed, register_cuda_dlls
+from backend.app.core.ai_runtime import installed, register_cuda_dlls
 
 logger = logging.getLogger(__name__)
 DEFAULT_MODEL = "mobiuslabsgmbh/faster-whisper-large-v3-turbo"

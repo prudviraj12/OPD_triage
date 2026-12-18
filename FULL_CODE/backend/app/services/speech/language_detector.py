@@ -6,7 +6,7 @@ when it combines scripts, or Latin-script English with romanised Hindi/Telugu wo
 """
 import re
 
-from ..language import detect_language, normalize
+from backend.app.services.assessments.language import detect_language, normalize
 
 SUPPORTED = ("en", "hi", "te")
 ROMANISED = {

@@ -1,7 +1,7 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, FlaskConical, MonitorSmartphone, X } from 'lucide-react'
-import { ErrorNotice } from '../../components/ui'
+import { ErrorNotice } from '../../components/common/ui'
 import { deviceReadings, reviewReading, simulateDevice, type DeviceReading } from '../../services/intakeApi'
 
 const SIMULATORS = [['bp_monitor', 'BP monitor'], ['pulse_oximeter', 'Pulse oximeter'], ['thermometer', 'Thermometer']] as const

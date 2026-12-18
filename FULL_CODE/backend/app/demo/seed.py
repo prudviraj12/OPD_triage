@@ -4,17 +4,23 @@ from datetime import timedelta
 
 from sqlalchemy import func, select
 
-from ..config import Settings
+from backend.app.core.config import Settings
 from ..main import create_app
 from ..models import AuditLog, Department, EmergencyAlert, NurseDecision, User, Visit, utcnow
-from ..routes.auth import PASSWORDS
-from ..routes.patient import ACTOR
+from backend.app.core.security import PASSWORDS
+from backend.app.api.routes.patient import ACTOR
 from ..schemas import IntakeInput, Registration
-from ..services.assessment import assess
-from ..services.catalog import DEPARTMENTS
-from ..services.reporting import local_day_start
-from ..services.visits import (
-    audit, create_visit, current_intake, ensure_department, newest_assessment, register_patient, store_assessment,
+from backend.app.services.assessments.assessment import assess
+from backend.app.services.assessments.catalog import DEPARTMENTS
+from backend.app.services.reporting.reporting import local_day_start
+from backend.app.services.patients.visits import (
+    audit,
+    create_visit,
+    current_intake,
+    ensure_department,
+    newest_assessment,
+    register_patient,
+    store_assessment,
 )
 from .cases import CASES, VITALS
 

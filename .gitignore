@@ -20,6 +20,10 @@ M1887_H1.zip
 !.env.example
 *.log
 **/models/
+# Source packages named models/ (weights stay ignored through **/saved_models/ and the rule above)
+!FULL_CODE/backend/app/models/
+!FULL_CODE/ml/models/
+!FULL_CODE/frontend/public/models/
 **/.venv/
 **/.opd/
 **/node_modules/
@@ -40,3 +44,8 @@ FULL_CODE/data/*
 *.pfx
 *.sqlite
 *.db
+
+# Generated caches
+.ruff_cache/
+.ipynb_checkpoints/
+*.tsbuildinfo

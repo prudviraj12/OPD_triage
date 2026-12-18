@@ -17,7 +17,12 @@ from sqlalchemy.orm import Session
 
 from ...models import EmergencyRequest, Patient, Visit, utcnow
 from ...schemas import VisitCreateInput
-from ..visits import audit, create_visit, find_patient, register_patient
+from backend.app.services.patients.visits import (
+    audit,
+    create_visit,
+    find_patient,
+    register_patient,
+)
 
 ALPHABET = "ACDEFGHJKLMNPQRTUVWXY3479"  # no 0/O, 1/I, 2/Z, 5/S, 8/B confusions when read aloud
 
@@ -54,7 +59,7 @@ def new_reference() -> str:
 
 
 def lock_request(db: Session, reference: str) -> EmergencyRequest:
-    """Row lock in PostgreSQL / write lock in SQLite, as services.visits.lock_visit does."""
+    """Row lock in PostgreSQL / write lock in SQLite, as services.patients.visits.lock_visit does."""
     result = db.execute(
         update(EmergencyRequest).where(EmergencyRequest.reference == reference.upper())
         .values(repeat_count=EmergencyRequest.repeat_count).execution_options(synchronize_session=False)

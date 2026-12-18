@@ -1,9 +1,9 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { useMutation, useQueryClient } from '@tanstack/react-query'
 import { ArrowRight, PhoneCall, Siren } from 'lucide-react'
 import { useRef, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { formatTime, Modal } from '../../components/ui'
+import { formatTime, Modal } from '../../components/common/ui'
 import { conditionLabels, raiseEmergency, type EmergencyCondition } from '../../services/intakeApi'
 
 /** Nurse quick registration: one tap records an emergency request. Nothing else is required. */

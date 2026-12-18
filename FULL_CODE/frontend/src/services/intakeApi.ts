@@ -1,4 +1,4 @@
-import { api } from '../api'
+import { api } from './api'
 import type { Flag, VisitDetail } from '../types'
 
 export type Source = 'voice' | 'ocr' | 'manual' | 'history' | 'device' | 'question'

@@ -1,4 +1,4 @@
-import { ensurePatientSession, upload } from '../api'
+import { ensurePatientSession, upload } from './api'
 import type { Analysis } from './intakeApi'
 
 export type FormContext = { current: Record<string, string>; verified: string[] }

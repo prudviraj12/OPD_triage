@@ -6,7 +6,7 @@ from sqlalchemy import select
 from sqlalchemy.orm import Session
 
 from ...models import DeviceReading, utc_stamp, utcnow
-from ..visits import audit
+from backend.app.services.patients.visits import audit
 from .base import DEVICE_TYPES, RawReading
 
 CANONICAL = {"systolic": "mmHg", "diastolic": "mmHg", "heart_rate": "bpm", "respiratory_rate": "/min",

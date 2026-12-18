@@ -1,4 +1,4 @@
-import { useText } from '../../language'
+import { useText } from '../../app/language'
 import { Check, Pencil, X } from 'lucide-react'
 import type { Decision } from '../../hooks/useSmartIntake'
 import type { FieldRow } from '../../services/intakeApi'
