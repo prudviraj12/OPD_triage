@@ -11,7 +11,7 @@ from ..services.assessment import assess
 from ..services.language import LABELS
 from ..services.visits import (
     add_intake, audit, create_visit, current_intake, ensure_department, find_patient, find_visit, intake_data,
-    lock_visit, match_revision, newest_assessment, patient_history, patient_search, register_patient,
+    lock_visit, match_revision, newest_assessment, patient_history, patient_search, record_sources, register_patient,
     store_assessment, store_emergency, unacknowledged, visit_detail,
 )
 from .auth import Db, Nurse, Staff
@@ -62,9 +62,11 @@ def submit_visit(data: VisitCreateInput, request: Request, db: Db, nurse: Nurse,
         return visit_detail(db, existing)
     scenario = data.demo_scenario if isinstance(data, Registration) else None
     try:
-        patient = find_patient(db, patient_code) if patient_code else register_patient(db, data.name)
+        patient = find_patient(db, patient_code) if patient_code else register_patient(
+            db, data.name, getattr(data, "date_of_birth", None))
         visit = create_visit(db, request.app.state, patient, data, actor, scenario,
                              creation_key=request_key, creation_digest=digest)
+        record_sources(db, current_intake(db, visit).id, data.provenance, actor)
         db.commit()
     except IntegrityError:
         db.rollback()
@@ -157,7 +159,8 @@ def reassess_visit(visit_id: int, data: Reassessment, request: Request, db: Db, 
     visit.department_id = None
     visit.status = "awaiting_assessment"
     visit.demo_scenario = None
-    add_intake(db, request.app.state, visit, data, nurse.id)
+    intake = add_intake(db, request.app.state, visit, data, nurse.id)
+    record_sources(db, intake.id, data.provenance, nurse.id)
     audit(db, nurse.id, "intake_revised", visit.id, revision=visit.revision)
     db.commit()
     return visit_detail(db, visit)

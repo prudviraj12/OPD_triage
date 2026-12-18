@@ -1,10 +1,14 @@
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
+import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldAlert } from 'lucide-react'
 import { api } from '../api'
 import { Brand } from '../components/Brand'
 import { ErrorNotice, Loading } from '../components/ui'
 import { statusLabels, notice, type Status } from '../types'
+import { PatientHelp } from '../features/emergency/PatientHelp'
+import { VoiceRecorder } from '../features/voice/VoiceRecorder'
+import type { VoiceLanguage } from '../services/voiceApi'
 import './portals.css'
 
 type Receipt = { token: string; status: Status; department: string | null }
@@ -12,6 +16,8 @@ type Result = { visit: Receipt | null }
 export default function Patient() {
   const cache = useQueryClient()
   const key = ['my-check-in']
+  const [complaint, setComplaint] = useState('')
+  const [language, setLanguage] = useState('en')
   const current = useQuery({
     queryKey: key,
     queryFn: ({ signal }) => api<Result>('/check-in', { signal }),
@@ -25,7 +31,7 @@ export default function Patient() {
       return api<Result>('/check-in', {
         method: 'POST',
         data: {
-          name: form.get('name'),
+          name: form.get('name'), date_of_birth: form.get('date_of_birth') || null,
           age: Number(form.get('age')),
           gender: form.get('gender'), age_months: form.get('months') ? Number(form.get('months')) : null,
           pregnant: form.get('pregnant') || null, arrival_mode: form.get('arrival_mode') || null,
@@ -56,6 +62,7 @@ export default function Patient() {
       </header>
       <main className="checkin">
         <h1>{receipt ? 'Your visit' : 'Patient check-in'}</h1>
+        <PatientHelp />
         <p>If you have urgent symptoms or feel worse, speak to staff immediately.</p>
         <div className="patient-warning">
           <ShieldAlert size={18} />
@@ -112,6 +119,7 @@ export default function Patient() {
               Age in years
               <input name="age" type="number" min="0" max="125" required />
             </label>
+            <label className="field">Date of birth (optional)<input name="date_of_birth" type="date" min="1900-01-01" max={new Date().toISOString().slice(0, 10)} /></label>
             <label className="field">Age in months if under two<input name="months" type="number" min="0" max="23" /></label>
             <label className="field">Sex<select name="gender"><option value="unspecified">Not recorded</option><option value="female">Female</option><option value="male">Male</option><option value="other">Other</option></select></label>
             <label className="field">Pregnancy status<select name="pregnant"><option value="">Not recorded</option><option value="Y">Pregnant</option><option value="N">No</option><option value="unknown">Unknown</option></select></label>
@@ -122,7 +130,7 @@ export default function Patient() {
             </details>
             <label className="field">
               Complaint language
-              <select name="language">
+              <select name="language" value={language} onChange={event => setLanguage(event.target.value)}>
                 <option value="en">English</option>
                 <option value="te">తెలుగు · Telugu</option>
                 <option value="hi">हिन्दी · Hindi</option>
@@ -131,8 +139,11 @@ export default function Patient() {
             </label>
             <label className="field">
               What brings you in today?
-              <textarea name="complaint" maxLength={2000} rows={4} />
+              <textarea name="complaint" maxLength={2000} rows={4} value={complaint} onChange={event => setComplaint(event.target.value)} />
             </label>
+            <VoiceRecorder mode="patient" label="Speak instead of typing" language={(language === 'other' ? 'auto' : language) as VoiceLanguage}
+              onTranscribed={result => { if (!result.no_speech && result.text) setComplaint(text => (text ? text + ' ' : '') + result.text.trim()) }} />
+            <small className="hint">Check the text above after speaking and correct it if needed.</small>
             {submit.error && <ErrorNotice error={submit.error} />}
             <button className="button primary" disabled={submit.isPending}>
               {submit.isPending ? 'Checking in…' : 'Check in'}

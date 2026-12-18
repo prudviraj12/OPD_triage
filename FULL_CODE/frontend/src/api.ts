@@ -32,13 +32,29 @@ export async function api<T>(path: string, options: { method?: string; data?: un
   return body as T
 }
 
+/** Multipart upload (audio, documents). Never sets Content-Type so the browser adds the boundary. */
+export async function upload<T>(path: string, form: FormData, signal?: AbortSignal): Promise<T> {
+  let response: Response
+  try {
+    response = await fetch('/api' + path, { method: 'POST', body: form, signal, credentials: 'same-origin' })
+  } catch (error) {
+    if (signal?.aborted) throw error
+    throw new ApiError(0, 'The server could not be reached. Continue with manual entry.')
+  }
+  const body = await response.json().catch(() => null)
+  if (!response.ok || body === null) {
+    throw new ApiError(response.status, body?.message ?? 'The file could not be processed. Continue with manual entry.', body?.issues)
+  }
+  return body as T
+}
+
 export const getStaff = () => api<Staff>('/auth/me')
 export const getMeta = () => api<Meta>('/meta')
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: getMeta, staleTime: 60000 })
 
 export function visitChanged(cache: QueryClient, visit?: VisitDetail) {
   if (visit) cache.setQueryData(['visit', visit.id], visit)
-  for (const key of ['queue', 'dashboard', 'alerts', 'analytics', 'patients', 'history']) {
+  for (const key of ['queue', 'dashboard', 'alerts', 'analytics', 'patients', 'history', 'emergency-requests']) {
     void cache.invalidateQueries({ queryKey: [key] })
   }
 }

@@ -25,6 +25,7 @@ class Settings:
         "http://localhost:8000", "http://127.0.0.1:8000",
     )
     demo_enabled: bool = True
+    ai_warmup: bool = False  # preload the speech model at startup (off in tests)
 
     @classmethod
     def from_env(cls) -> "Settings":
@@ -47,4 +48,5 @@ class Settings:
             secure_cookie=os.getenv("OPD_SECURE_COOKIE") == "1",
             origins=tuple(origin.strip() for origin in os.getenv("OPD_ORIGINS", local_origins).split(",") if origin.strip()),
             demo_enabled=os.getenv("OPD_DEMO_ENABLED", "1") == "1",
+            ai_warmup=os.getenv("OPD_AI_WARMUP", "1") == "1",
         )

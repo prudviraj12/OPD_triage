@@ -8,7 +8,12 @@ from sqlalchemy import select
 from sqlalchemy.exc import IntegrityError
 
 from ..models import Department, User, Visit
-from ..schemas import IntakeInput
+from datetime import date
+
+from pydantic import model_validator
+
+from ..schemas import IntakeInput, past_date
+from ..services.emergency.quick_registration import link_patient_visit
 from ..services.visits import create_visit, register_patient
 from .auth import Db
 
@@ -20,6 +25,12 @@ MAX_AGE = 24 * 3600
 
 class CheckIn(IntakeInput):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    date_of_birth: date | None = None
+
+    @model_validator(mode="after")
+    def check_birth_date(self):
+        past_date(self.date_of_birth)
+        return self
 
 
 
@@ -73,9 +84,10 @@ def submit(data: CheckIn, request: Request, db: Db):
         if not actor:
             raise HTTPException(503, "Check-in is unavailable. Please speak to reception.")
         try:
-            patient = register_patient(db, data.name)
-            intake = IntakeInput.model_validate(data.model_dump(exclude={"name"}))
+            patient = register_patient(db, data.name, data.date_of_birth)
+            intake = IntakeInput.model_validate(data.model_dump(exclude={"name", "date_of_birth"}))
             visit = create_visit(db, request.app.state, patient, intake, actor.id, creation_key=key)
+            link_patient_visit(db, key, visit)
             db.commit()
         except IntegrityError:
             db.rollback()

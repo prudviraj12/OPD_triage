@@ -4,13 +4,23 @@ from fastapi import HTTPException
 from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
-from ..models import Assessment, AuditLog, Complaint, Department, EmergencyAlert, Intake, NurseDecision, Patient, User, Visit, VitalSigns, utc_stamp
+from ..models import Assessment, AuditLog, Complaint, Department, EmergencyAlert, Intake, IntakeFieldSource, NurseDecision, Patient, User, Visit, VitalSigns, utc_stamp
 from ..schemas import IntakeInput, VITAL_LABELS
 from .assessment import assess
 
 
-def audit(db: Session, actor: int, action: str, visit_id: int | None = None, **details):
+def audit(db: Session, actor: int | None, action: str, visit_id: int | None = None, **details):
     db.add(AuditLog(visit_id=visit_id, actor_id=actor, action=action, details=details))
+
+
+def record_sources(db: Session, intake_id: int, provenance, actor: int) -> None:
+    """Store per-field provenance (source + verification) without any raw values or text."""
+    for item in provenance or ():
+        db.add(IntakeFieldSource(intake_id=intake_id, field=item.field, source=item.source,
+                                 status=item.status, confidence=item.confidence, verified_by=actor))
+    if provenance:
+        audit(db, actor, "intake_sources_recorded", None, intake_id=intake_id,
+              sources=sorted({item.source for item in provenance}), fields=len(provenance))
 
 
 def find_visit(db: Session, visit_id: int) -> Visit:
@@ -52,8 +62,8 @@ def ensure_department(db: Session, name: str) -> Department:
     return department
 
 
-def register_patient(db: Session, name: str) -> Patient:
-    patient = Patient(name=name, code=f"OPD-{uuid4().hex[:10].upper()}")
+def register_patient(db: Session, name: str, date_of_birth=None) -> Patient:
+    patient = Patient(name=name, code=f"OPD-{uuid4().hex[:10].upper()}", date_of_birth=date_of_birth)
     db.add(patient)
     db.flush()
     return patient
@@ -171,12 +181,13 @@ def create_visit(
 
 
 def person_data(patient: Patient) -> dict:
-    return {"code": patient.code, "name": patient.name, "created_at": utc_stamp(patient.created_at)}
+    return {"code": patient.code, "name": patient.name, "created_at": utc_stamp(patient.created_at),
+            "identity_status": patient.identity_status, "has_date_of_birth": patient.date_of_birth is not None}
 
 
 def visit_data(visit: Visit, patient: Patient, department: Department | None) -> dict:
     return {
-        "id": visit.id, "patient_code": patient.code, "name": patient.name,
+        "id": visit.id, "patient_code": patient.code, "name": patient.name, "identity_status": patient.identity_status,
         "arrival": utc_stamp(visit.arrival), "status": visit.status, "revision": visit.revision,
         "priority": visit.priority, "department": department.name if department else None,
         "consultation_at": utc_stamp(visit.consultation_at), "completed_at": utc_stamp(visit.completed_at),
@@ -250,6 +261,7 @@ def patient_search(db: Session, query: str, limit: int) -> list[dict]:
         select(Patient, func.count(Visit.id), func.max(Visit.arrival)).outerjoin(Visit)
         .group_by(Patient.id).order_by(func.max(Visit.arrival).desc().nulls_last()).limit(limit)
     )
+    statement = statement.where(Patient.identity_status != "merged")
     if query:
         statement = statement.where(Patient.name.icontains(query, autoescape=True) | Patient.code.icontains(query, autoescape=True))
     return [

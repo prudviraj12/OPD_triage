@@ -11,11 +11,13 @@ from starlette.exceptions import HTTPException
 
 from .config import Settings
 from .database import make_engine, make_session_factory
-from .routes import auth, patient, visits, workspace
+from .routes import auth, devices, emergency, ocr, patient, returning, smart_intake, visits, voice, workspace
 from .safety.engine import SafetyRules
 from .services.assessment import ModelStore
 from .services.catalog import level_labels
 from .services.language import ComplaintProcessor
+from .services.ocr.document_reader import DocumentReader
+from .services.speech.transcriber import Transcriber
 
 
 def create_app(settings: Settings | None = None) -> FastAPI:
@@ -25,6 +27,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     @asynccontextmanager
     async def lifespan(application: FastAPI):
         warmups = [asyncio.create_task(asyncio.to_thread(application.state.models.get))]
+        if settings.ai_warmup:
+            warmups.append(asyncio.create_task(asyncio.to_thread(application.state.transcriber.warmup)))
         try:
             yield
         finally:
@@ -42,6 +46,8 @@ def create_app(settings: Settings | None = None) -> FastAPI:
     app.state.levels = level_labels()
     app.state.models = ModelStore(settings.model_dir)
     app.state.complaints = ComplaintProcessor(settings.nlp_path)
+    app.state.transcriber = Transcriber()
+    app.state.documents = DocumentReader()
     app.add_middleware(
         CORSMiddleware, allow_origins=list(settings.origins), allow_credentials=True,
         allow_methods=["GET", "POST", "PATCH", "OPTIONS"], allow_headers=["Content-Type"],
@@ -78,7 +84,10 @@ def create_app(settings: Settings | None = None) -> FastAPI:
         except SQLAlchemyError:
             return JSONResponse({"status": "database_unavailable", "message": "Check the connection and database migrations."}, status_code=503)
 
-    for router in (auth.router, patient.router, visits.router, workspace.router):
+    for router in (
+        auth.router, patient.router, visits.router, workspace.router, emergency.router, emergency.patient_router,
+        returning.router, smart_intake.router, voice.router, voice.patient_router, ocr.router, devices.router,
+    ):
         app.include_router(router)
     return app
 

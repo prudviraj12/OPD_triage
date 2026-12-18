@@ -1,4 +1,4 @@
-from datetime import datetime
+from datetime import date, datetime
 from typing import Annotated, Literal
 from uuid import UUID
 
@@ -97,17 +97,42 @@ class OfficialIntake(InputModel):
         return self
 
 
+class FieldProvenance(InputModel):
+    """How a nurse verified one intake field. Values themselves are not repeated here."""
+    field: Annotated[str, StringConstraints(pattern=r"^[a-z_.]{1,40}$")]
+    source: Literal["manual", "voice", "ocr", "history", "device", "question"]
+    status: Literal["accepted", "edited", "entered"]
+    confidence: Annotated[float, Field(ge=0, le=1)] | None = None
+
+
+Provenance = Annotated[list[FieldProvenance], Field(max_length=60)]
+
+
+def past_date(value: date | None) -> date | None:
+    if value is not None and not date(1900, 1, 1) <= value <= date.today():
+        raise ValueError("Date of birth must be a past date after 1900.")
+    return value
+
+
 class VisitCreateInput(IntakeInput):
     request_key: UUID | None = None
+    provenance: Provenance = Field(default_factory=list)
 
 
 class Registration(VisitCreateInput):
     name: Annotated[str, StringConstraints(strip_whitespace=True, min_length=1, max_length=100)]
+    date_of_birth: date | None = None
     demo_scenario: Literal["model_unavailable", "emergency_override"] | None = None
+
+    @model_validator(mode="after")
+    def check_birth_date(self):
+        past_date(self.date_of_birth)
+        return self
 
 
 class Reassessment(IntakeInput):
     revision: Annotated[int, Field(ge=1)]
+    provenance: Provenance = Field(default_factory=list)
 
 
 class Login(InputModel):

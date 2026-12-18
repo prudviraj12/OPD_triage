@@ -6,6 +6,8 @@ import {
 import { useEffect, useRef, useState } from 'react'
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router-dom'
 import { Brand } from './Brand'
+import { EmergencyAlert } from '../features/emergency/EmergencyAlert'
+import { EmergencyButton } from '../features/emergency/EmergencyButton'
 import { api } from '../api'
 import { notice, type Alert, type PageList, type Staff } from '../types'
 import { avatarLetters, ErrorNotice } from './ui'
@@ -99,6 +101,7 @@ export function Shell({ staff }: { staff: Staff }) {
           <ChevronRight size={14} className="breadcrumb-chevron" /><strong>{section ?? 'Workspace'}</strong>
         </div>
         <div className="header-actions">
+          {staff.role === 'nurse' && <EmergencyButton />}
           <details className="profile">
             <summary aria-label="Staff account">
               <span className="staff-avatar">{avatarLetters(staff.name)}</span>
@@ -114,7 +117,7 @@ export function Shell({ staff }: { staff: Staff }) {
         </div>
       </header>
       <main id="main-content" tabIndex={-1} className="main-content">
-
+        {(staff.role === 'nurse' || staff.role === 'observer') && <EmergencyAlert nurse={staff.role === 'nurse'} />}
         <Outlet />
         <footer className="app-footer"><span className="foot-notice"><Info size={14} />{notice}</span><span>Zenith 2K26 · M1887 · MLR Institute of Technology</span></footer>
       </main>

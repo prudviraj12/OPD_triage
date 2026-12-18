@@ -1,0 +1,5 @@
+Synthetic fixtures (fictional). Source text per clip:
+en_intake: Patient is 45 years old, male, diabetic, complaining of stomach pain since yesterday. He does not have chest pain.
+hi_intake: मेरी उम्र 60 साल है। मुझे दो दिन से बुखार और खांसी है। सीने में दर्द नहीं है।
+te_intake: నా వయస్సు 35 సంవత్సరాలు. నాకు మూడు రోజులుగా జ్వరం మరియు తలనొప్పి ఉంది.
+mixed_hinglish: Mujhe kal se pet mein dard hai, and I am also vomiting. Mujhe sugar hai.
