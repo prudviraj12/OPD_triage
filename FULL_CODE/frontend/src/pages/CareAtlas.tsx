@@ -190,14 +190,14 @@ export default function CareAtlas({
       if (p >= 2.65 && p < 4.85) {
         const labels =
           p < 3.7
-            ? ['Complaint', 'Language', 'Symptoms', 'Negation', 'History', 'Vitals']
+            ? ['Complaint', 'Language', 'Symptoms', 'Symptoms denied', 'History', 'Vitals']
             : [
                 'Safety rules',
                 'Emergency alert',
                 'Nurse review',
-                'Model scores',
+                'Suggested level',
                 'Department',
-                'Manual review',
+                'Nurse review',
               ]
         ctx.globalAlpha = smooth((p - 2.65) * 3) * (1 - smooth((p - 4.5) * 3))
         ctx.font = '13px monospace'

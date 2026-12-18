@@ -1,3 +1,4 @@
+import { useText } from '../../language'
 import { Check, Pencil, X } from 'lucide-react'
 import type { Decision } from '../../hooks/useSmartIntake'
 import type { FieldRow } from '../../services/intakeApi'
@@ -9,22 +10,22 @@ const sourceNames: Record<string, string> = { voice: 'Voice', ocr: 'Document', m
 
 /** One proposed field: value, where it came from, why, and the nurse's accept / edit / reject choice. */
 export function ExtractedField({ row, decision, onDecide }: { row: FieldRow; decision?: Decision; onDecide: (d: Decision) => void }) {
+  const t = useText()
   const [tone, label] = statusPill[row.status]
   const action = decision?.action ?? 'reject'
   const multiple = !row.list && row.options.length > 1
   const notes = [...new Set(row.options.flatMap(option => option.sources.flatMap(source => source.notes)))]
   return <li className={'extracted-field status-' + row.status + (action !== 'reject' ? ' chosen' : '')}>
     <div className="extracted-head">
-      <strong>{row.label}</strong>
-      <span className={'pill ' + tone}>{label}</span>
-      {row.needs_review && <span className="pill yellow">Check</span>}
-      {row.confidence != null && <span className="muted" title="Recognition confidence reported by the speech/OCR model">
-        {Math.round(row.confidence * 100)}% recognition confidence</span>}
+      <strong>{t(row.label)}</strong>
+      <span className={'pill ' + tone}>{t(label)}</span>
+      {row.needs_review && <span className="pill yellow">{t("Check")}</span>}
+
     </div>
     {row.current && row.status !== 'matches' && <p className="current-value">In form now: <strong>{row.current}</strong></p>}
     {row.reason && <p className="hint">{row.reason}</p>}
     {row.status === 'matches' ? <p className="proposed">{row.value}</p> : multiple ? <fieldset className="option-choice">
-      <legend className="sr-only">Choose a value for {row.label}</legend>
+      <legend className="sr-only">Choose a value for {t(row.label)}</legend>
       {row.options.map(option => <label key={option.value} className="check-line">
         <input type="radio" name={'choice-' + row.field} checked={action !== 'reject' && decision?.value === option.value}
           onChange={() => onDecide({ action: 'accept', value: option.value })} />
@@ -44,11 +45,11 @@ export function ExtractedField({ row, decision, onDecide }: { row: FieldRow; dec
     </details>
     {row.status !== 'matches' && !multiple && <div className="decision-buttons" role="group" aria-label={'Decision for ' + row.label}>
       <button type="button" className="button small secondary" aria-pressed={action === 'accept'}
-        onClick={() => onDecide({ action: 'accept', value: row.value })}><Check size={15} />Accept</button>
+        onClick={() => onDecide({ action: 'accept', value: row.value })}><Check size={15} />{t("Accept")}</button>
       <button type="button" className="button small secondary" aria-pressed={action === 'edit'}
-        onClick={() => onDecide({ action: 'edit', value: decision?.value ?? row.value })}><Pencil size={15} />Edit</button>
+        onClick={() => onDecide({ action: 'edit', value: decision?.value ?? row.value })}><Pencil size={15} />{t("Edit")}</button>
       <button type="button" className="button small secondary" aria-pressed={action === 'reject'}
-        onClick={() => onDecide({ action: 'reject', value: row.value })}><X size={15} />Reject</button>
+        onClick={() => onDecide({ action: 'reject', value: row.value })}><X size={15} />{t("Reject")}</button>
     </div>}
   </li>
 }

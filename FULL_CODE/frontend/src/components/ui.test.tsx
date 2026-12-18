@@ -8,7 +8,7 @@ afterEach(cleanup)
 describe('assessment and queue indicators', () => {
   it('keeps manual review separate from confirmed Level 5', () => {
     render(<><StatusPill status="manual_review_required" /><LevelPill level={null} /></>)
-    expect(screen.getByText('Manual review required')).toBeTruthy()
+    expect(screen.getByText('Nurse review needed')).toBeTruthy()
     expect(screen.queryByText('Level 5')).toBeNull()
   })
 
@@ -37,4 +37,15 @@ describe('intake validation', () => {
     expect(age.safeParse('2.5').success).toBe(false)
     expect(age.safeParse('0').success).toBe(true)
   })
+})
+
+it('shows readable warnings without losing readings or extra clinical text', () => {
+  render(<FlagList flags={[
+    { id: 'RF_CHEST_PAIN_CARDIAC', message: 'RF_CHEST_PAIN_CARDIAC', reading: '85/55 mmHg' },
+    { id: 'RF_RESP_DISTRESS', message: 'Resp distress' },
+    { id: 'RF_ALTERED_SENSORIUM', message: 'Additional clinical evidence' },
+  ]} />)
+  expect(screen.getByText(/Chest pain, possible cardiac cause/).textContent).toContain('85/55 mmHg')
+  expect(screen.getByText('Respiratory distress')).toBeTruthy()
+  expect(screen.getByText('Additional clinical evidence')).toBeTruthy()
 })

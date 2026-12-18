@@ -1,3 +1,4 @@
+import { useText } from './language'
 import { lazy, Suspense } from 'react'
 import { useLocation } from 'react-router-dom'
 
@@ -6,8 +7,9 @@ const Patient = lazy(() => import('./pages/Patient'))
 const Workspace = lazy(() => import('./Workspace'))
 
 export function App() {
+  const t = useText()
   const location = useLocation()
-  return <Suspense fallback={<main className="boot" role="status">Loading</main>}>
+  return <Suspense fallback={<main className="boot" role="status">{t("Loading")}</main>}>
     {location.pathname === '/' ? <Landing /> : location.pathname.replace(/\/$/, '') === '/patient' ? <Patient /> : <Workspace />}
   </Suspense>
 }

@@ -1,3 +1,5 @@
+import { warningLabel } from '../warnings'
+import { useText } from '../language'
 import { AlertCircle, ArrowDown, ArrowRight, ArrowUpRight, CircleCheck, ClipboardList, Clock3, LoaderCircle, TriangleAlert } from 'lucide-react'
 import { useEffect, useRef, type ReactNode } from 'react'
 import { Link } from 'react-router-dom'
@@ -35,13 +37,15 @@ export function Panel({ title, description, action, children, className = '' }: 
 }
 
 export function Loading({ label = 'Loading workspace…' }: { label?: string }) {
-  return <div role="status" className="state-block"><LoaderCircle className="spin" size={21} />{label}</div>
+  const t = useText()
+  return <div role="status" className="state-block"><LoaderCircle className="spin" size={21} />{t(label)}</div>
 }
 
 export function ErrorNotice({ error, retry }: { error: unknown; retry?: () => void }) {
+  const t = useText()
   return <div className="message danger" role="alert">
-    <AlertCircle size={18} /><span>{errorMessage(error)}</span>
-    {retry && <button type="button" className="text-button" onClick={retry}>Try again</button>}
+    <AlertCircle size={18} /><span>{t(errorMessage(error))}</span>
+    {retry && <button type="button" className="text-button" onClick={retry}>{t("Try again")}</button>}
   </div>
 }
 
@@ -59,22 +63,25 @@ const statusTone: Record<Status, string> = {
 const levelTone = ['', 'red', 'orange', 'yellow', 'green', 'blue']
 
 export function StatusPill({ status, compact = false }: { status: Status; compact?: boolean }) {
+  const t = useText()
   const label = compact && status === 'emergency_assessment_required' ? 'Emergency assessment' :
-    compact && status === 'manual_review_required' ? 'Manual review' : statusLabels[status]
+    compact && status === 'manual_review_required' ? 'Nurse review' : statusLabels[status]
   const Icon = status === 'completed' ? CircleCheck : status === 'emergency_assessment_required' ? TriangleAlert : Clock3
-  return <span className={'pill ' + statusTone[status]}><Icon size={13} />{label}</span>
+  return <span className={'pill ' + statusTone[status]}><Icon size={13} />{t(label)}</span>
 }
 
 export function LevelPill({ level, emergency = false }: { level: number | null; emergency?: boolean }) {
+  const t = useText()
   const priority = level
   if (priority === null) return <span className="muted queue-pending">—</span>
   const Icon = priority === 1 ? TriangleAlert : priority === 5 ? ArrowDown : ArrowUpRight
-  return <span className={'pill ' + levelTone[priority]}><Icon size={13} />Level {priority}{emergency && ' · Alert'}</span>
+  return <span className={'pill ' + levelTone[priority]}><Icon size={13} />{t("Level")} {priority}{emergency && ' · Alert'}</span>
 }
 
 export function FlagList({ flags }: { flags: Flag[] }) {
+  const t = useText()
   return <ul className="flag-list">{flags.map(flag =>
-    <li key={flag.id}>{flag.message}{flag.reading && <strong> · {flag.reading}</strong>}</li>,
+    <li key={flag.id}>{t(warningLabel(flag.id, flag.message))}{flag.reading && <strong> · {flag.reading}</strong>}</li>,
   )}</ul>
 }
 

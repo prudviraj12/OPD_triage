@@ -1,3 +1,5 @@
+import { useText } from '../language'
+import { LanguagePicker } from '../language'
 import { lazy, Suspense, useEffect, useRef, useState } from 'react'
 import { ArrowDown, ArrowRight, ArrowUpRight, Menu, X } from 'lucide-react'
 import { Link } from 'react-router-dom'
@@ -12,7 +14,7 @@ const chapters = [
   'Inside the heart',
   'A patient arrives',
   'In their own words',
-  'Intelligence and safety',
+  'Triage and safety',
   'A connected hospital',
   'Choose your path',
 ]
@@ -49,13 +51,15 @@ const colors = [
   [241, 237, 228],
 ]
 function Launch() {
+  const t = useText()
   return (
     <Link className="launch" to="/workspace">
-      Launch workspace <ArrowUpRight size={16} />
+      {t("Launch workspace")} <ArrowUpRight size={16} />
     </Link>
   )
 }
 export default function Landing() {
+  const t = useText()
   const root = useRef<HTMLDivElement>(null),
     timeline = useRef(0),
     focus = useRef(0)
@@ -119,7 +123,7 @@ export default function Landing() {
   }, [])
   const links = (
     <>
-      <a href="#home">Home</a>
+      <a href="#home">{t("Home")}</a>
       <a href="#how-it-works">How it works</a>
       {paths.map(([name, to]) => (
         <Link key={to} to={to}>
@@ -163,7 +167,7 @@ export default function Landing() {
               setSpot(i)
             }}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -177,15 +181,14 @@ export default function Landing() {
         A patient <em>arrives.</em>
       </h2>
       <p>
-        The hackathon brief gives two doctors about 800 outpatient visits a day and a nurse less than a
-        minute for initial screening.
+        Start with the main complaint and vital signs.
       </p>
       <dl className="sample">
         <dt>Fictional intake</dt>
         <dd>Fever since yesterday</dd>
-        <dt>Vital signs</dt>
+        <dt>{t("Vital signs")}</dt>
         <dd>Awaiting measurement</dd>
-        <dt>Medical history</dt>
+        <dt>{t("Medical history")}</dt>
         <dd>Awaiting nurse review</dd>
       </dl>
     </>,
@@ -205,7 +208,7 @@ export default function Landing() {
               setConfirmed(false)
             }}
           >
-            {label}
+            {t(label)}
           </button>
         ))}
       </div>
@@ -213,9 +216,9 @@ export default function Landing() {
       <dl className="sample">
         <dt>Reported</dt>
         <dd>Fever</dd>
-        <dt>Negated</dt>
+        <dt>{t('Denied')}</dt>
         <dd>Cough</dd>
-        <dt>Uncertain</dt>
+        <dt>{t("Uncertain")}</dt>
         <dd>Headache · ask patient</dd>
       </dl>
       <button className="journey-btn" disabled={confirmed} onClick={() => setConfirmed(true)}>
@@ -223,15 +226,14 @@ export default function Landing() {
       </button>
     </>,
     <>
-      <span className="folio">Intelligence and safety</span>
+      <span className="folio">Triage and safety</span>
       <h2>
         Two checks.
         <br />
         <em>One nurse decision.</em>
       </h2>
       <p>
-        Emergency rules run during intake. Separately, the models suggest a priority and department.
-        Uncertain visits go to manual review. Nurses can approve or override a suggestion.
+        Check emergency signs first. A nurse reviews each suggestion and decides the priority and department.
       </p>
       <div className="choices" aria-label="Triage level">
         {Object.keys(levels).map((n) => (
@@ -241,11 +243,11 @@ export default function Landing() {
         ))}
       </div>
       <p className="aside-note" aria-live="polite">
-        Level {level} · {levels[String(level) as keyof typeof levels]}
+        {t("Level")} {level} · {levels[String(level) as keyof typeof levels]}
       </p>
     </>,
     <>
-      <span className="folio">Hospital operations</span>
+      <span className="folio">{t("Hospital operations")}</span>
       <h2>
         Care is <em>connected.</em>
       </h2>
@@ -265,7 +267,7 @@ export default function Landing() {
         <ol>
           {(priority ? [1, 2, 0] : [0, 1, 2]).map((i) => (
             <li key={i}>
-              Patient {String.fromCharCode(65 + i)} · Level {[4, 1, 3][i]} · 09:0{i * 2}
+              {t("Patient")} {String.fromCharCode(65 + i)} · Level {[4, 1, 3][i]} · 09:0{i * 2}
             </li>
           ))}
         </ol>
@@ -301,14 +303,14 @@ export default function Landing() {
             onPointerEnter={() => setPathFocus(i)}
             onPointerLeave={() => setPathFocus(-1)}
           >
-            <strong>{label}</strong>
+            <strong>{t(label)}</strong>
             <span>{desc}</span>
             <ArrowUpRight size={20} />
           </Link>
         ))}
       </div>
       <p className="aside-note">
-        Research and hackathon prototype. Not clinically validated. Use fictional records.
+        Research only. Not clinically validated. Use fictional records.
       </p>
       <a className="repo" href="https://github.com/prudviraj12/OPD_triage">
         Team M1887 · Zenith 2K26 <ArrowUpRight size={14} />
@@ -330,6 +332,7 @@ export default function Landing() {
           onClick={() => setMenu(false)}
         >
           {links}
+          <LanguagePicker />
         </nav>
         <Launch />
         <button

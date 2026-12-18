@@ -1,3 +1,4 @@
+import { useText } from '../../language'
 import { useMutation } from '@tanstack/react-query'
 import { LoaderCircle, Mic, RotateCcw, Square, X } from 'lucide-react'
 import { useEffect, useId, useState } from 'react'
@@ -18,6 +19,7 @@ export function VoiceRecorder({ mode, language: initial = 'auto', onTranscribed,
   mode: 'staff' | 'patient'; language?: VoiceLanguage; onTranscribed: (result: Transcription) => void
   label?: string; compact?: boolean; consentGiven?: boolean; context?: () => FormContext
 }) {
+  const t = useText()
   const id = useId()
   const recorder = useVoiceRecorder()
   const [ownConsent, setConsent] = useState(false)
@@ -36,7 +38,7 @@ export function VoiceRecorder({ mode, language: initial = 'auto', onTranscribed,
   return <div className={'voice-recorder' + (compact ? ' compact' : '')}>
     {!external && !compact && <label className="check-line consent">
       <input type="checkbox" checked={ownConsent} onChange={event => setConsent(event.target.checked)} />
-      {mode === 'patient' ? 'I agree to record my voice. The recording is not stored.' :
+      {mode === 'patient' ? t('I agree to record my voice. The recording is not stored.') :
         'The patient agrees to voice recording. Audio is transcribed locally and not stored.'}
     </label>}
     <div className="voice-controls">
@@ -46,10 +48,10 @@ export function VoiceRecorder({ mode, language: initial = 'auto', onTranscribed,
       </div>}
       {recorder.state === 'recording' ? <>
         <button type="button" className="button primary record-button recording" onClick={recorder.stop} aria-describedby={id}>
-          <Square size={18} />Stop</button>
+          <Square size={18} />{t("Stop")}</button>
         <span id={id} className="record-time" aria-live="polite"><span className="rec-dot" aria-hidden />Recording {clock(recorder.seconds)} / {clock(MAX_SECONDS)}</span>
         <AudioWaveform level={recorder.level} active />
-        <button type="button" className="button secondary small" onClick={recorder.cancel}><X size={16} />Cancel</button>
+        <button type="button" className="button secondary small" onClick={recorder.cancel}><X size={16} />{t("Cancel")}</button>
       </> : <button type="button" className={'button record-button ' + (compact ? 'secondary small' : 'primary')} disabled={busy || !consent}
         onClick={() => { send.reset(); void recorder.start() }}
         title={!consent ? 'Record voice consent first' : undefined} aria-label={compact ? label : undefined}>

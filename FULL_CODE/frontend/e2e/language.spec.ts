@@ -1,0 +1,23 @@
+﻿import { test, expect } from '@playwright/test'
+
+test('changing language preserves screening data and emergency actions', async ({ page }) => {
+  await page.goto('/intake')
+  await page.getByRole('button', { name: 'Sign in as demo nurse' }).click()
+  const picker = page.getByLabel(/Display language/)
+  await page.getByLabel('Patient name').fill('Test patient')
+  await page.getByLabel('Chief complaint').fill('Fever since yesterday')
+  await page.getByLabel('Patient language').selectOption('en')
+  await page.setViewportSize({ width: 390, height: 844 })
+  await picker.selectOption('te')
+  await expect(page.getByLabel('రోగి పేరు')).toHaveValue('Test patient')
+  await expect(page.getByLabel('రోగి భాష')).toHaveValue('en')
+  await page.getByRole('button', { name: 'అత్యవసరం', exact: true }).click()
+  await expect(page.getByRole('button', { name: 'అత్యవసర హెచ్చరిక పంపండి' })).toBeVisible()
+  await page.getByRole('button', { name: 'రద్దు' }).click()
+  await picker.selectOption('hi')
+  await expect(page.getByLabel('मुख्य तकलीफ़')).toHaveValue('Fever since yesterday')
+  await expect(page.getByRole('button', { name: 'सहेजें और जाँचें' })).toBeVisible()
+  expect(await page.evaluate(() => document.documentElement.scrollWidth)).toBe(390)
+  await page.goto('/queue')
+  await expect(page.getByRole('heading', { name: 'मरीज़ों की सूची' })).toBeVisible()
+})

@@ -552,3 +552,14 @@ input[type="checkbox"] { accent-color: var(--primary); display: inline-block; fl
 .demo-cases summary { padding: 15px 18px; font-weight: 650; }
 @media(max-width:1080px){.intake-aside .guide-card{display:none}}
 .table-scroll { position: relative; }
+.ui-language { width: auto; max-width: 7.5rem; padding: 5px 7px; min-height: 36px; font: inherit; color: var(--ink); background: white; border: 1px solid #cbd9e0; border-radius: 7px; }
+.login-form-content .ui-language { float: right; }
+html:not(:lang(en)) :is(.pill, .button, .nav-item, .segmented) { white-space: normal; line-height: 1.5; height: auto; }
+@media (max-width: 760px) {
+  .header-breadcrumb strong { display: none; }
+  .header-actions .emergency-header-button span { display: inline; }
+  .header-actions .emergency-header-button { padding: 6px 8px; }
+  .header-actions .ui-language { max-width: 5rem; }
+}
+/* Keep a live warning visible while the nurse enters vital signs below it. */
+.intake-warning { position: sticky; top: 4px; z-index: 5; max-height: 35vh; overflow: auto; }

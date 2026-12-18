@@ -22,12 +22,12 @@ export async function api<T>(path: string, options: { method?: string; data?: un
     })
   } catch (error) {
     if (options.signal?.aborted) throw error
-    throw new ApiError(0, 'The workspace server could not be reached. Check the connection and try again.')
+    throw new ApiError(0, 'Check your connection and try again.')
   }
   if (response.status === 204) return undefined as T
   const body = await response.json().catch(() => null)
   if (!response.ok || body === null) {
-    throw new ApiError(response.status, body?.message ?? 'The server could not complete this request.', body?.issues)
+    throw new ApiError(response.status, body?.message ?? 'Could not complete this step. Try again.', body?.issues)
   }
   return body as T
 }
@@ -39,11 +39,11 @@ export async function upload<T>(path: string, form: FormData, signal?: AbortSign
     response = await fetch('/api' + path, { method: 'POST', body: form, signal, credentials: 'same-origin' })
   } catch (error) {
     if (signal?.aborted) throw error
-    throw new ApiError(0, 'The server could not be reached. Continue with manual entry.')
+    throw new ApiError(0, 'Connection lost. Type the details.')
   }
   const body = await response.json().catch(() => null)
   if (!response.ok || body === null) {
-    throw new ApiError(response.status, body?.message ?? 'The file could not be processed. Continue with manual entry.', body?.issues)
+    throw new ApiError(response.status, body?.message ?? 'Cannot read the file. Type the details.', body?.issues)
   }
   return body as T
 }
@@ -60,6 +60,10 @@ export function visitChanged(cache: QueryClient, visit?: VisitDetail) {
 }
 
 export function errorMessage(error: unknown): string {
+  if (error instanceof ApiError && error.status === 503) {
+    if (error.message.startsWith('Document scanning is unavailable')) return 'Scan unavailable. Type the details.'
+    if (/speech model|setup_intake|whisper/i.test(error.message)) return 'Voice unavailable. Type the details.'
+  }
   return error instanceof Error ? error.message : typeof error === 'string' ? error : 'Something went wrong. Try again.'
 }
 

@@ -100,8 +100,8 @@ export type Evaluation = {
 
 export const statusLabels: Record<Status, string> = {
   awaiting_assessment: 'Awaiting assessment',
-  emergency_assessment_required: 'Emergency assessment required',
-  manual_review_required: 'Manual review required',
+  emergency_assessment_required: 'Emergency — assess now',
+  manual_review_required: 'Nurse review needed',
   awaiting_consultation: 'Awaiting consultation',
   under_consultation: 'Under consultation',
   completed: 'Completed',
@@ -115,9 +115,9 @@ export const nlpLabels: Record<string, string> = {
   fallback_after_nlp_failure: 'Demo matcher after NLP failure',
 }
 export const sources: Record<string, string> = {
-  emergency_rules: 'Independent emergency rules',
-  manual_review: 'Manual clinical review',
-  synthetic_demo_model: 'Synthetic demo classifiers',
-  official_dataset_model: 'Official dataset classifiers',
+  emergency_rules: 'Emergency warning',
+  manual_review: 'Nurse assessment needed',
+  synthetic_demo_model: 'Demo suggestion',
+  official_dataset_model: 'Suggested level and department',
 }
-export const notice = 'Research and hackathon prototype. Not clinically validated. All recommendations require assessment by qualified medical staff.'
+export const notice = 'For research only. Not clinically validated. Qualified staff must review every suggestion.'

@@ -26,7 +26,7 @@ test('nurse records, reviews transcript and applies only accepted fields', async
   await expect(page.getByText(/Recording 0:0/)).toBeVisible()
   await page.waitForTimeout(10500)
   await page.getByRole('button', { name: 'Stop' }).click()
-  const panel = page.getByRole('region', { name: 'Verify extracted details' })
+  const panel = page.getByRole('region', { name: 'Check suggested details' })
   await expect(panel).toBeVisible({ timeout: 90000 })
   await expect(page.getByRole('textbox', { name: 'Check and correct the transcript' })).toHaveValue(/stomach pain/i)
   await expect(page.getByRole('spinbutton', { name: /^Age/ })).toHaveValue('')

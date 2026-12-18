@@ -14,7 +14,6 @@ import { QueuePage } from './pages/Queue'
 
 const Management = lazy(() => import('./pages/Management'))
 const AnalyticsPage = lazy(() => import('./pages/Analytics').then(module => ({ default: module.AnalyticsPage })))
-const EvaluationPage = lazy(() => import('./pages/Analytics').then(module => ({ default: module.EvaluationPage })))
 
 export default function Workspace() {
   const location = useLocation()
@@ -40,7 +39,7 @@ export default function Workspace() {
     const internal = typeof target === 'string' && /^\/(?![\/\\])/.test(target) && target !== '/login'
     return <Navigate to={internal ? target : '/workspace'} replace />
   }
-  if (location.pathname.startsWith('/management')) return <Management staff={staff.data} />
+  if (location.pathname.startsWith('/management')) return staff.data.role === 'management' ? <Management staff={staff.data} /> : <Navigate to="/workspace" replace />
   if (staff.data.role === 'management') return <Navigate to="/management" replace />
   const nurse = staff.data.role === 'nurse'
   return <Routes>
@@ -54,7 +53,6 @@ export default function Workspace() {
       <Route path="history" element={<HistoryPage nurse={nurse} />} />
       <Route path="history/:code" element={<HistoryPage nurse={nurse} />} />
       <Route path="analytics" element={<Suspense fallback={<Loading />}><AnalyticsPage /></Suspense>} />
-      <Route path="evaluation" element={<Suspense fallback={<Loading />}><EvaluationPage /></Suspense>} />
       <Route path="*" element={<Navigate to="/workspace" replace />} />
     </Route>
   </Routes>

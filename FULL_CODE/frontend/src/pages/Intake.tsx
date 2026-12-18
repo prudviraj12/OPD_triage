@@ -1,6 +1,7 @@
+import { useText } from '../language'
 import { zodResolver } from '@hookform/resolvers/zod'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
-import { ArrowLeft, ArrowRight, ChevronRight, ClipboardPlus, FlaskConical, ShieldCheck, Siren, UserCheck } from 'lucide-react'
+import { ArrowLeft, ArrowRight, ChevronRight, FlaskConical, Siren, UserCheck } from 'lucide-react'
 import { useCallback, useEffect, useRef, useState } from 'react'
 import { useForm, useWatch, type FieldPath } from 'react-hook-form'
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router-dom'
@@ -33,7 +34,7 @@ const arrivals = ['', 'walk-in', 'brought by family', 'ambulance-referred'] as c
 const today = () => new Date().toISOString().slice(0, 10)
 
 const baseSchema = z.object({
-  name: z.string().trim().min(1, 'Enter a patient name or demo identifier.').max(100),
+  name: z.string().trim().min(1, 'Enter the patient name.').max(100),
   date_of_birth: z.string().refine(value => !value || (/^\d{4}-\d{2}-\d{2}$/.test(value) && value <= today() && value >= '1900-01-01'),
     'Enter a valid date of birth that is not in the future.'),
   age: numericField('Age', 0, 125, true, true),
@@ -136,6 +137,7 @@ export function IntakePage({ revise = false }: { revise?: boolean }) {
 }
 
 function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; visit?: VisitDetail; returning?: string; emergency?: string }) {
+  const t = useText()
   const navigate = useNavigate()
   const cache = useQueryClient()
   const meta = useMeta()
@@ -160,7 +162,6 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
     queryKey: ['demo-cases'], queryFn: () => api<{ items: DemoCase[] }>('/demo-cases'),
     enabled: !visit && !returning && !emergency && meta.data?.demo_enabled === true,
   })
-  const chosen = cases.data?.items.find(item => item.key === caseKey)
   useEffect(() => {
     const available = Object.fromEntries(vitalFields.flatMap(field => {
       const value = asNumber(vitals[field.key] ?? '')
@@ -296,19 +297,18 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
     (watched.vitals?.[key] ?? '').trim() ? [[key, watched.vitals?.[key]]] : [])), unavailable: watched.unavailable ?? [] }
 
   return <>
-    <Link to={back} className="back-link"><ArrowLeft size={16} />{visit ? 'Back to assessment' : returning ? 'Back to history' : 'Back to queue'}</Link>
-    <PageHeader title={visit ? 'Reassess patient' : emergency ? 'Emergency intake ' + emergency : returning ? 'Register returning patient' : 'New patient'}
-      description={visit ? 'Update the intake. Previous measurements and decisions stay in visit history.' : emergency ?
-        'Assess the patient first. Record what is known; identity and history can be completed later.' :
-        'Record the complaint and available measurements for nurse assessment.'} />
+    <Link to={back} className="back-link"><ArrowLeft size={16} />{visit ? t('Back to assessment') : returning ? t('Back to history') : t('Back to queue')}</Link>
+    <PageHeader title={visit ? t('Reassess patient') : emergency ? t('Emergency intake ') + emergency : returning ? t('Register returning patient') : t('New patient')}
+      description={visit ? 'Earlier readings and decisions stay in history.' : emergency ?
+        t('Assess now. Add identity and history later.') :
+        t('Enter the main complaint and available vital signs.')} />
     {emergency && <div className="message danger" role="status"><Siren size={18} />
-      Emergency request {emergency}. The patient may stay unidentified — the record can be reconciled with an existing patient later.
-      Estimate the age if it is unknown.</div>}
-    {preview?.emergency && <section className="emergency-banner in-form" role="alert">
+      {t("Emergency request")} {emergency}. Leave the name blank if unknown. Estimate age if needed.</div>}
+    {preview?.emergency && <section className="emergency-banner in-form intake-warning" role="alert">
       <div className="emergency-icon"><Siren size={23} /></div>
-      <div><strong>Emergency assessment required</strong><FlagList flags={preview.flags} /><p>Review immediately. Saving the intake records this emergency alert.</p></div>
+      <div><strong>{t("Emergency — assess now")}</strong><FlagList flags={preview.flags} /><p>{t("Assess now. Save to record the alert.")}</p></div>
     </section>}
-    {previewError && <div className="message warning" role="status"><Siren size={18} />Live emergency check unavailable. Review the readings. Saving also runs the server safety check.</div>}
+    {previewError && <div className="message warning" role="status"><Siren size={18} />{t("Emergency check unavailable. Check the patient now. Saving repeats the check.")}</div>}
     {submit.error && <ErrorNotice error={submit.error} />}
     {!visit && <SmartIntake smart={smart} context={context} onApply={applyVerified} onManual={() => setFocus('complaint')}
       language={voiceLanguage} voiceConsent={voiceConsent} setVoiceConsent={setVoiceConsent}
@@ -321,52 +321,52 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
       {!visit && !returning && <button type="button" className="button secondary small" onClick={() => setLinked(null)}>Unlink</button>}</div>}
     <div className="intake-grid">
       <form id="intake-form" className="stack" noValidate onSubmit={handleSubmit(values => submit.mutate(values))}>
-        <Panel title="Patient and complaint" description={fixedName ? 'Existing patient record' : emergency ? 'Leave the name empty if the patient is not identified.' : 'A patient ID is generated when you save.'}>
+        <Panel title={t("Patient details")} description={fixedName ? 'Existing patient record' : emergency ? 'Leave the name empty if the patient is not identified.' : undefined}>
           <div className="form-grid">
-            <label className="field">Patient name or demo identifier {!emergency && <span className="required"> *</span>}
-              <input maxLength={100} placeholder={emergency ? 'Unknown — leave empty' : 'Enter a fictional name'} readOnly={fixedName}
+            <label className="field">{t("Patient name")} {!emergency && <span className="required"> *</span>}
+              <input maxLength={100} placeholder={emergency ? 'Unknown — leave empty' : t('Enter a fictional name')} readOnly={fixedName}
                 {...register('name')} aria-invalid={!!errors.name} />
-              {errors.name && <span className="field-error">{errors.name.message}</span>}
+              {errors.name && <span className="field-error">{t(errors.name.message ?? '')}</span>}
             </label>
-            {newPatient && <label className="field">Date of birth (optional)
+            {newPatient && <label className="field">{t("Date of birth (optional)")}
               <input type="date" max={today()} min="1900-01-01" {...register('date_of_birth')} aria-invalid={!!errors.date_of_birth} />
-              <span className="hint">Used to verify identity on return visits.</span>
-              {errors.date_of_birth && <span className="field-error">{errors.date_of_birth.message}</span>}
+
+              {errors.date_of_birth && <span className="field-error">{t(errors.date_of_birth.message ?? '')}</span>}
             </label>}
-            <label className="field">Age <span className="required"> *</span>
-              <input type="number" min="0" max="125" step="1" placeholder="Years" {...register('age')} aria-invalid={!!errors.age} />
-              {errors.age && <span className="field-error">{errors.age.message}</span>}
+            <label className="field">{t("Age")} <span className="required"> *</span>
+              <input type="number" min="0" max="125" step="1" placeholder={t("Years")} {...register('age')} aria-invalid={!!errors.age} />
+              {errors.age && <span className="field-error">{t(errors.age.message ?? '')}</span>}
             </label>
-            {age !== '' && Number(age) < 2 && <label className="field">Completed age in months<input type="number" min="0" max="23" {...register('age_months')} /></label>}
-            <label className="field">Pregnancy status<select {...register('pregnant')}><option value="">Not recorded</option><option value="Y">Pregnant</option><option value="N">No</option><option value="unknown">Unknown</option></select></label>
-            <label className="field">Arrival mode<select {...register('arrival_mode')}><option value="">Not recorded</option>{arrivals.filter(Boolean).map(x => <option key={x}>{x}</option>)}</select></label>
-            <label className="field">Sex<select {...register('gender')}>
-              <option value="unspecified">Unspecified</option><option value="female">Female</option><option value="male">Male</option>
-              <option value="nonbinary">Nonbinary</option><option value="other">Other</option>
+            {age !== '' && Number(age) < 2 && <label className="field">{t("Completed age in months")}<input type="number" min="0" max="23" {...register('age_months')} /></label>}
+            <label className="field">{t("Pregnancy status")}<select {...register('pregnant')}><option value="">{t("Not recorded")}</option><option value="Y">{t("Pregnant")}</option><option value="N">{t("No")}</option><option value="unknown">{t("Unknown")}</option></select></label>
+            <label className="field">{t("Arrival mode")}<select {...register('arrival_mode')}><option value="">{t("Not recorded")}</option>{arrivals.filter(Boolean).map(x => <option key={x}>{x}</option>)}</select></label>
+            <label className="field">{t("Sex")}<select {...register('gender')}>
+              <option value="unspecified">{t("Unspecified")}</option><option value="female">{t("Female")}</option><option value="male">{t("Male")}</option>
+              <option value="nonbinary">{t("Nonbinary")}</option><option value="other">{t("Other")}</option>
             </select></label>
-            <label className="field">Preferred language<select {...register('language')}>
-              {Object.entries(languages).filter(([key]) => key !== 'mixed').map(([key, label]) => <option key={key} value={key}>{label}</option>)}
+            <label className="field">{t("Patient language")}<select {...register('language')}>
+              {Object.entries(languages).filter(([key]) => key !== 'mixed').map(([key, label]) => <option key={key} value={key}>{t(label)}</option>)}
             </select></label>
-            <label className="field full-field">Chief complaint
+            <label className="field full-field">{t("Chief complaint")}
               <textarea {...register('complaint')} maxLength={2000} rows={3} aria-invalid={!!errors.complaint}
-                placeholder="Enter the patient's own words in the original language" />
+                placeholder={t("Use the patient’s own words")} />
               {errors.complaint && <span className="field-error">{errors.complaint.message}</span>}
             </label>
-            <label className="field">Symptom duration (hours)
+            <label className="field">{t("Symptom duration (hours)")}
               <input type="number" min="0" step="any" placeholder="e.g. 12" {...register('duration_hours')} aria-invalid={!!errors.duration_hours} />
               {errors.duration_hours && <span className="field-error">{errors.duration_hours.message}</span>}
             </label>
-            <label className="field">Reported severity (0–10)
+            <label className="field">{t("Reported severity (0–10)")}
               <input type="number" min="0" max="10" step="1" placeholder="e.g. 4" {...register('severity')} aria-invalid={!!errors.severity} />
               {errors.severity && <span className="field-error">{errors.severity.message}</span>}
             </label>
           </div>
         </Panel>
         <div id="vitals-panel">
-        <Panel title="Vital signs" description="Measure now. Values from documents or earlier visits are never used as current readings.">
+        <Panel title={t("Vital signs")} description={t("Measure now. Do not copy earlier readings.")}>
           <div className="form-grid vital-grid">
             {vitalFields.map(field => <div className="vital-input" key={field.key}>
-              <label className="field">{field.label}<span className="input-unit">
+              <label className="field">{t(field.label)}<span className="input-unit">
                 <input type="number" inputMode="decimal" placeholder="—" min={field.min} max={field.max} step={field.step}
                   disabled={unavailable.includes(field.key)} {...register(('vitals.' + field.key) as FieldPath<Form>)}
                   aria-invalid={!!errors.vitals?.[field.key]} />
@@ -379,29 +379,29 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
                   const next = event.target.checked
                   setValue('unavailable', next ? [...unavailable, field.key] : unavailable.filter(key => key !== field.key))
                   if (next) setValue(('vitals.' + field.key) as FieldPath<Form>, '', { shouldValidate: true })
-                }} />Unavailable<span className="sr-only">{field.label}</span>
+                }} />{t("Unavailable")}<span className="sr-only">{t(field.label)}</span>
               </label>
             </div>)}
-            {conflict && <div className="message warning full-field" role="status">Systolic and diastolic blood pressure readings conflict. Recheck the measurements.</div>}
+            {conflict && <div className="message warning full-field" role="status">{t("Systolic and diastolic blood pressure readings conflict. Recheck the measurements.")}</div>}
           </div>
           <DeviceMeasurements demo={meta.data?.demo_enabled === true} onUse={reading => {
             if (setField('vitals.' + reading.kind, String(reading.value))) smart.record('vitals.' + reading.kind, 'device', 'accepted', null)
           }} />
         </Panel>
         </div>
-        <Panel title="Medical history (optional)">
+        <Panel title={t("Medical history (optional)")}>
           <div className="form-grid">
-            {noteFields.map(field => <label className="field" key={field.key}>{field.title}
-              <textarea rows={2} maxLength={2000} {...register(field.key)} placeholder="Record relevant details" />
+            {noteFields.map(field => <label className="field" key={field.key}>{t(field.title)}
+              <textarea rows={2} maxLength={2000} {...register(field.key)} placeholder={t("Record relevant details")} />
               {smart.provenance[field.key] && <span className="hint">Includes verified {smart.provenance[field.key].source === 'history' ? 'earlier-visit' : smart.provenance[field.key].source} details</span>}
               {errors[field.key] && <span className="field-error">{errors[field.key]?.message}</span>}
             </label>)}
           </div>
         </Panel>
         <div className="form-actions">
-          <Link to={back} className="button secondary">Cancel</Link>
+          <Link to={back} className="button secondary">{t("Cancel")}</Link>
           <button className="button primary" disabled={submit.isPending}>
-            {submit.isPending ? 'Saving intake…' : visit ? 'Save reassessment' : emergency ? 'Save emergency intake and assess' : 'Save patient and assess'}<ArrowRight size={18} />
+            {submit.isPending ? 'Saving intake…' : visit ? t('Save reassessment') : t('Save and assess')}<ArrowRight size={18} />
           </button>
         </div>
       </form>
@@ -413,8 +413,8 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
             setValue('unavailable', vitalKeys.filter(key => values.unavailable.includes(key) || !(values.vitals[key] ?? '').trim()), { shouldDirty: true })
           }}
           onFocusVitals={() => { document.getElementById('vitals-panel')?.scrollIntoView({ block: 'start' }); setFocus('vitals.systolic' as FieldPath<Form>) }} />
-        {cases.isEnabled && <details className="panel demo-cases" open={window.matchMedia('(min-width: 1081px)').matches || undefined}>
-          <summary>Fictional demo cases</summary>
+        {cases.isEnabled && <details className="panel demo-cases">
+          <summary>{t("Practice cases")}</summary>
           <div className="case-picker">
             {cases.isPending && <Loading label="Loading demo cases…" />}
             {cases.error && <ErrorNotice error={cases.error} retry={() => void cases.refetch()} />}
@@ -425,12 +425,10 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
               }}>
               <span className={'case-icon ' + (['emergency', 'override'].includes(item.key) ? 'red' : 'teal')}>
                 {['emergency', 'override'].includes(item.key) ? <Siren size={16} /> : <FlaskConical size={16} />}
-              </span><span>{item.title}</span><ChevronRight size={16} />
+              </span><span>{item.key === 'offline' ? 'No suggestion' : item.key === 'override' ? t('Emergency warning') : item.title}</span><ChevronRight size={16} />
             </button>)}
-            {chosen && <div className="message info"><ClipboardPlus size={17} />{chosen.description}</div>}
           </div>
         </details>}
-        <div className="guide-card"><ShieldCheck size={19} /><div><strong>Independent safety check</strong><p>Emergency flags appear during intake. AI suggestions are applied only after nurse verification. The nurse reviews model suggestions after saving.</p></div></div>
       </aside>
     </div>
   </>

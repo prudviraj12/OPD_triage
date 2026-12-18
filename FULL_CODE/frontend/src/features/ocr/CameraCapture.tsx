@@ -1,9 +1,11 @@
+import { useText } from '../../language'
 import { Camera, X } from 'lucide-react'
 import { useEffect, useRef, useState } from 'react'
 import { microphoneError } from '../../hooks/useVoiceRecorder'
 
 /** Live camera capture to JPEG. Falls back to the device camera picker when getUserMedia is unavailable. */
 export function CameraCapture({ onCapture, onClose }: { onCapture: (blob: Blob) => void; onClose: () => void }) {
+  const t = useText()
   const video = useRef<HTMLVideoElement>(null)
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
@@ -37,7 +39,7 @@ export function CameraCapture({ onCapture, onClose }: { onCapture: (blob: Blob) 
     {error ? <p className="message warning" role="status">{error}</p> :
       <video ref={video} playsInline muted aria-label="Camera preview" />}
     <div className="inline-actions">
-      {!error && <button type="button" className="button primary" disabled={!ready} onClick={capture}><Camera size={18} />Capture photo</button>}
+      {!error && <button type="button" className="button primary" disabled={!ready} onClick={capture}><Camera size={18} />{t("Capture photo")}</button>}
       <button type="button" className="button secondary" onClick={onClose}><X size={16} />Close camera</button>
     </div>
     <p className="hint">Place the document flat, fill the frame, and avoid shadows and glare.</p>

@@ -8,7 +8,7 @@ const TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 
 export function voiceSupport(): { supported: boolean; reason?: string } {
   if (typeof window === 'undefined') return { supported: false, reason: 'Voice input is unavailable.' }
   if (!window.isSecureContext) {
-    return { supported: false, reason: 'Voice input needs a secure (HTTPS or localhost) connection. Type the details instead.' }
+    return { supported: false, reason: 'Voice unavailable. Type the details instead.' }
   }
   if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
     return { supported: false, reason: 'This browser does not support voice recording. Type the details instead.' }
