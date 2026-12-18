@@ -37,8 +37,12 @@ Python 3.12.0 venv `..\.venv`; torch 2.8.0+cpu (left untouched); RTX 3050 6 GB, 
 | 6 Returning patient | backend done + tested | `routes/returning.py`: verify (DOB, name fallback) → 15-min token bound to patient+nurse → summary excludes vitals/symptoms/priorities. |
 | 7 Follow-up questions | backend done + tested | `question_templates.json` + `question_engine.py`. |
 | 8 Devices | backend done + tested | `services/devices/*`, synthetic simulator (SIM- ids reserved), 10-min freshness. |
-| 9 UI | in progress | |
-| 10 E2E tests + docs | pending | Backend: 157 passed / 3 pre-existing skips. Migration 0004 round-trip OK on SQLite; Postgres test pending (scratch DB on project PG :55432 — do NOT migrate the user's live DB without asking). |
+| 9 UI | done + tested | `features/*`, `hooks/*`, `services/*Api.ts`; `pages/Intake.tsx` (5 options, verify→apply, emergency mode `?emergency=REF`, returning history only after verification, questions aside, device readings, provenance on submit, DOB); `Shell.tsx` (Emergency button + board); `Patient.tsx` (I need help now, voice complaint, DOB); `features/features.css`. Voice/OCR uploads send the form snapshot so proposals become conflicts, never overwrites. OCR-proposed name/DOB apply only to new registrations. |
+| 10 Tests, benchmarks, docs | done | 6 new Playwright tests (real OCR + real Whisper via Chrome fake mic, mic denial); 12 vitest; backend suite incl. real_ai. Postgres: migration 0004 upgrade → `alembic check` → downgrade → upgrade on a disposable PG 18 cluster (scratchpad, port 55439, deleted) — live DB untouched (app role lacks CREATEDB). `scripts/benchmark_intake.py` → `.opd/benchmarks/intake*.json`; first run exposed 2 extraction gaps ("BP now 128/82", "She is 62") → fixed + unit tests. Docs in `docs/`. `requirements-intake.txt`, `setup_intake.bat`, `scripts/setup_intake.py`. `python-multipart` added to `requirements.txt` (FastAPI needs it for Form/File routes). Model hashes re-verified identical. |
+
+## Notes for whoever continues
+- Most new files appeared **staged** in the git index during the session; this agent never ran `git add` or `git commit`. Review before committing.
+- All code is AI-generated: human review, approval and security testing are required before merging.
 
 ## Dependencies installed (venv)
 faster-whisper 1.2.1, ctranslate2 4.9.4, av 19.1.0, nvidia-cublas-cu12 12.9.2.10, nvidia-cudnn-cu12 9.29.0.40, nvidia-cuda-nvrtc-cu12, onnxruntime 1.32.0 (faster-whisper VAD), opencv-python-headless 5.1.0.95, pymupdf 2.3, pytesseract 0.3.13, python-multipart 0.0.36, psutil 7.2.2. numpy 2.2.6 and torch 2.8.0+cpu unchanged.

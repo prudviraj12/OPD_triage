@@ -87,6 +87,6 @@ describe('form helpers', () => {
       complaint: 'pain', duration_hours: '', severity: '', history: '', conditions: '', medications: '', allergies: '',
       vitals: { systolic: '120', diastolic: '', heart_rate: '', respiratory_rate: '', temperature: '', spo2: '97' }, unavailable: ['spo2'],
     })
-    expect(snapshot).toEqual({ age: '45', complaint: 'pain', 'vitals.systolic': '120' })
+    expect(snapshot).toEqual({ name: 'x', age: '45', complaint: 'pain', 'vitals.systolic': '120' })
   })
 })

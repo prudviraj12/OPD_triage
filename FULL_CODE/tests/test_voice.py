@@ -75,6 +75,20 @@ def test_transcript_returns_structured_proposals(app, client):
     assert all(row["status"] == "new" for row in fields.values())
 
 
+def test_form_snapshot_turns_differences_into_conflicts(app, client):
+    """Values already in the form are never overwritten: a different value is a conflict."""
+    app.state.transcriber = FakeTranscriber()
+    response = client.post("/api/voice/transcribe", files={"audio": ("clip.wav", tone(), "audio/wav")},
+                           data={"consent": "true", "language": "auto",
+                                 "current": '{"age": "50", "gender": "male"}', "verified": '["age"]'})
+    fields = {row["field"]: row for row in response.json()["analysis"]["fields"]}
+    assert fields["age"]["status"] == "conflict" and fields["age"]["current"] == "50"
+    assert fields["gender"]["status"] == "matches"
+    bad = client.post("/api/voice/transcribe", files={"audio": ("clip.wav", tone(), "audio/wav")},
+                      data={"consent": "true", "current": "not json", "verified": "{}"})
+    assert bad.status_code == 200 and all(row["status"] == "new" for row in bad.json()["analysis"]["fields"])
+
+
 def test_unsupported_and_oversized_audio_rejected(app, client):
     app.state.transcriber = FakeTranscriber()
     assert post_audio(client, b"not audio at all").status_code == 422

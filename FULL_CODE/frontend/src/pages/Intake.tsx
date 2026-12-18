@@ -59,6 +59,7 @@ const asText = (number: number | null | undefined) => number == null ? '' : Stri
 const asNumber = (value: string) => value.trim() === '' ? null : Number(value)
 const textFields = ['age', 'age_months', 'gender', 'pregnant', 'arrival_mode', 'complaint', 'duration_hours', 'severity',
   'history', 'conditions', 'medications', 'allergies'] as const
+const identityFields = ['name', 'date_of_birth'] as const
 const listFields = new Set(['conditions', 'medications', 'allergies', 'history'])
 
 function defaults(name = '', data?: Partial<Intake>): Form {
@@ -88,6 +89,10 @@ function payload(values: Form): Intake {
 /** Flat snapshot of what the form holds, keyed like the extraction fields ("vitals.spo2"). Defaults are omitted. */
 export function flatten(values: Form): Record<string, string> {
   const flat: Record<string, string> = {}
+  for (const key of identityFields) {
+    const value = String(values[key] ?? '').trim()
+    if (value) flat[key] = value
+  }
   for (const key of textFields) {
     const value = String(values[key] ?? '').trim()
     if (value && !(key === 'gender' && value === 'unspecified')) flat[key] = value
@@ -182,7 +187,7 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
   /** Fields the nurse typed or verified: AI suggestions for them are shown as conflicts, never applied silently. */
   const verifiedFields = useCallback(() => {
     const touched = Object.keys(smart.provenance)
-    for (const key of textFields) if (dirtyFields[key]) touched.push(key)
+    for (const key of [...identityFields, ...textFields]) if (dirtyFields[key]) touched.push(key)
     for (const key of vitalKeys) if (dirtyFields.vitals?.[key]) touched.push('vitals.' + key)
     return [...new Set(touched)]
   }, [dirtyFields, smart.provenance])
@@ -195,6 +200,11 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
       if (!vitalKeys.includes(key)) return false
       setValue('unavailable', getValues('unavailable').filter(item => item !== key), options)
       setValue(('vitals.' + key) as FieldPath<Form>, value, options)
+    } else if (field === 'name' || field === 'date_of_birth') {
+      // Identity fields only for a new registration; an existing record's identity is never changed here.
+      if (visit || returning || linked) return false
+      if (field === 'date_of_birth' && !/^\d{4}-\d{2}-\d{2}$/.test(value)) return false
+      setValue(field, value, options)
     } else if (field === 'gender') {
       if (!(genders as readonly string[]).includes(value)) return false
       setValue('gender', value as Form['gender'], options)
@@ -208,7 +218,7 @@ function IntakeForm({ initial, visit, returning, emergency }: { initial: Form; v
       const next = listFields.has(field) ? mergeList(String(getValues(field as FieldPath<Form>) ?? ''), value) : value
       setValue(field as FieldPath<Form>, next, options)
     } else return false
-    applied.current[field] = field.startsWith('vitals.') || field === 'gender' || field === 'pregnant' || field === 'arrival_mode' ? value
+    applied.current[field] = field.startsWith('vitals.') || field === 'name' || field === 'date_of_birth' || field === 'gender' || field === 'pregnant' || field === 'arrival_mode' ? value
       : String(getValues(field as FieldPath<Form>) ?? '')
     return true
   }

@@ -51,6 +51,22 @@ def test_historical_vs_current_measurements():
     assert ("vitals.temperature", 38.3, "current") in vitals  # unit normalised from °F
 
 
+def test_time_words_between_vital_and_value():
+    """Found by scripts/benchmark_intake.py: "BP now 128/82" was missed."""
+    result, found = run("BP now 128/82, pulse currently 88. Earlier BP was 150/95 last month.")
+    vitals = {(c.field, c.value, c.temporal) for c in result["candidates"] if c.field.startswith("vitals.")}
+    assert ("vitals.systolic", 128.0, "current") in vitals and ("vitals.heart_rate", 88.0, "current") in vitals
+    assert ("vitals.systolic", 150.0, "reported") in {(c.field, c.value, c.temporal) for c in run("BP was 150/95 last month")[0]["candidates"]}
+
+
+def test_bare_age_after_subject_is_flagged_and_sex_not_inferred_from_pronoun():
+    result, found = run("She is 62, has hypertension.")
+    age = next(c for c in result["candidates"] if c.field == "age")
+    assert age.value == 62 and age.needs_review
+    assert not any(c.field == "gender" for c in result["candidates"])
+    assert not any(c.field == "age" for c in run("He is 45 kg")[0]["candidates"])
+
+
 def test_vitals_never_inferred_from_symptoms_and_missing_never_assumed(client):
     body = analyse(client, "I have high fever and breathlessness.")
     assert not any(row["field"].startswith("vitals.") for row in body["fields"])

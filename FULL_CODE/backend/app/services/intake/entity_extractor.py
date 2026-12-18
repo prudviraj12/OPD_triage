@@ -155,6 +155,12 @@ def number_before(tokens: list[str], index: int) -> tuple[int | None, bool]:
     return None, False
 
 
+# Words allowed between a vital-sign name and its value ("BP now 128/82", "pulse currently 88").
+# Time words are still read by temporal() to separate current from earlier readings.
+LINK = (r"\s*(?:(?:is|was|of|reading|now|currently|today|measured|recorded|noted|at|"
+        r"right now|this morning|on arrival|:|-|=)\s*){0,3}")
+
+
 class Extractor:
     def __init__(self, item: SourceText, today: date):
         self.item, self.today = item, today
@@ -208,6 +214,12 @@ class Extractor:
         for match in re.finditer(r"\b(?:age|aged|उम्र|आयु)\s*[:\-=]?\s*(\d{1,3})\b", low):
             if not any(c.field == "age" for c in self.out):
                 self.add(clause, "age", int(match.group(1)), f"{match.group(1)} years")
+        # "She is 62," / "patient is 45." — a bare number right after the subject, nothing measured after it.
+        for match in re.finditer(r"\b(?:he|she|patient|pt|the patient|they)\s+is\s+(\d{1,3})\s*(?=[,.;]|$|and\b)", low):
+            if not any(c.field == "age" for c in self.out) and int(match.group(1)) <= 125:
+                candidate = self.add(clause, "age", int(match.group(1)), f"{match.group(1)} years")
+                candidate.needs_review = True
+                candidate.notes.append("Age read from a number without 'years'. Confirm the age.")
         for match in re.finditer(r"\b(\d{1,2})\s*(?:months?|महीने|నెలల)\s*(?:old|का|की)", low):
             months = int(match.group(1))
             if months < 24:
@@ -398,20 +410,20 @@ class Extractor:
             if temporal != "current":
                 candidate.notes.append("Historical or reported reading. Not a current measurement.")
 
-        bp = re.search(r"(?:\bbp\b|\bb\.p\.?|blood pressure|बीपी|బీపీ)\s*(?:is|was|of|reading|:|-|=)?\s*"
+        bp = re.search(r"(?:\bbp\b|\bb\.p\.?|blood pressure|बीपी|బీపీ)" + LINK +
                        r"(\d{2,3})\s*(?:/|over|by|upon)\s*(\d{2,3})", low)
         if bp:
             vital("systolic", float(bp.group(1)), f"{bp.group(1)} mmHg")
             vital("diastolic", float(bp.group(2)), f"{bp.group(2)} mmHg")
-        pulse = re.search(r"(?:\bpulse(?: rate)?|\bpr\b|heart rate|\bhr\b|नाड़ी|नब्ज़|पल्स|నాడి|పల్స్)\s*"
-                          r"(?:is|was|of|:|-|=)?\s*(\d{2,3})", low)
+        pulse = re.search(r"(?:\bpulse(?: rate)?|\bpr\b|heart rate|\bhr\b|नाड़ी|नब्ज़|पल्स|నాడి|పల్స్)" + LINK +
+                          r"(\d{2,3})", low)
         if pulse:
             vital("heart_rate", float(pulse.group(1)), f"{pulse.group(1)} beats/min")
-        rr = re.search(r"(?:\brr\b|resp(?:iratory)? rate|respiration(?: rate)?|breathing rate)\s*"
-                       r"(?:is|was|of|:|-|=)?\s*(\d{1,2})\b", low)
+        rr = re.search(r"(?:\brr\b|resp(?:iratory)? rate|respiration(?: rate)?|breathing rate)" + LINK +
+                       r"(\d{1,2})\b", low)
         if rr:
             vital("respiratory_rate", float(rr.group(1)), f"{rr.group(1)} breaths/min")
-        temp = re.search(r"(?:\btemp(?:erature)?\b|\bt\s*[:=])\s*(?:is|was|of|:|-|=)?\s*(\d{2,3}(?:\.\d{1,2})?)\s*"
+        temp = re.search(r"(?:\btemp(?:erature)?\b|\bt\s*[:=])" + LINK + r"(\d{2,3}(?:\.\d{1,2})?)\s*"
                          r"(°\s*[cf]\b|[cf]\b|degrees?\s*(?:celsius|fahrenheit|c|f)?)?", low)
         if temp:
             celsius, note = temperature_celsius(float(temp.group(1)), temp.group(2))
@@ -421,8 +433,8 @@ class Extractor:
             celsius, note = temperature_celsius(float(home.group(1)), None)
             candidate = self.add(clause, "vitals.temperature", celsius, f"{celsius:g} °C", temporal="reported")
             candidate.notes += [n for n in (note, "Patient-reported reading. Not a current measurement.") if n]
-        spo2 = re.search(r"(?:spo2|sp02|spo 2|o2 sat(?:uration)?|oxygen saturation|oxygen level|saturation|\bsats?\b)\s*"
-                         r"(?:is|was|of|:|-|=)?\s*(\d{2,3})\s*%?", low)
+        spo2 = re.search(r"(?:spo2|sp02|spo 2|o2 sat(?:uration)?|oxygen saturation|oxygen level|saturation|\bsats?\b)" + LINK +
+                         r"(\d{2,3})\s*%?", low)
         if spo2:
             vital("spo2", float(spo2.group(1)), f"{spo2.group(1)}%")
 
