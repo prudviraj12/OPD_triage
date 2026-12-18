@@ -1,3 +1,5 @@
+import { useEffect } from 'react'
+import { api } from '../../api'
 import { useText } from '../../language'
 import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { Check, ClipboardPlus, Siren } from 'lucide-react'
@@ -17,6 +19,18 @@ export function EmergencyAlert({ nurse }: { nurse: boolean }) {
     mutationFn: ({ reference, resolution }: { reference: string; resolution: 'linked_visit' | 'duplicate' | 'no_assistance_needed' }) =>
       resolveEmergency(reference, resolution), onSuccess: refresh,
   })
+  // Effects run after the board renders. A dropped GET or an observer
+  // viewing the feed cannot report delivery. Retry on the next poll.
+  useEffect(() => {
+    if (!nurse || feed.isError) return
+    for (const item of feed.data?.items ?? []) {
+      if (!item.first_seen_at && !item.resolved_at) {
+        void api('/emergency/requests/' + item.reference + '/received', {
+          method: 'POST', signal: AbortSignal.timeout(8000),
+        }).catch(() => { /* Leave delivery pending until a successful receipt. */ })
+      }
+    }
+  }, [nurse, feed.data, feed.dataUpdatedAt, feed.isError])
   if (feed.isError) return <div className="message danger" role="alert"><Siren size={18} />{t("Emergency requests could not be loaded. Check the connection — patients may be waiting for help.")}</div>
   const items = feed.data?.items ?? []
   if (!items.length) return null

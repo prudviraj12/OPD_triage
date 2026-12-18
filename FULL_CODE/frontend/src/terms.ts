@@ -1,4 +1,4 @@
-﻿export const terms = new Map<string, [string, string]>([
+export const terms = new Map<string, [string, string]>([
   ["Dashboard",["నేటి వివరాలు","आज का सारांश"]],
   ["New patient",["కొత్త రోగి","नया मरीज़"]],
   ["Patient queue",["రోగుల జాబితా","मरीज़ों की सूची"]],
@@ -99,7 +99,7 @@
   ["Severe pain or distress",["తీవ్ర నొప్పి లేదా బాధ","तेज़ दर्द या तकलीफ़"]],
   ["Location (optional)",["స్థలం (ఐచ్ఛికం)","स्थान (वैकल्पिक)"]],
   ["Send emergency alert",["అత్యవసర హెచ్చరిక పంపండి","आपात सूचना भेजें"]],
-  ["The request was NOT recorded.",["అభ్యర్థన నమోదు కాలేదు.","अनुरोध दर्ज नहीं हुआ।"]],
+  ["We could not confirm your request.",["మీ అభ్యర్థన అందినట్లు నిర్ధారించలేకపోయాం.","आपके अनुरोध की पुष्टि नहीं हो सकी।"]],
   ["Call for help immediately using the emergency bell or phone, then try again.",["వెంటనే బెల్ లేదా ఫోన్ ద్వారా సహాయం కోరండి. తర్వాత మళ్లీ ప్రయత్నించండి.","तुरंत घंटी या फ़ोन से मदद बुलाएँ। फिर कोशिश करें।"]],
   ["Assess now. Triage still required. Register when stable.",["వెంటనే పరీక్షించండి. ట్రయాజ్ చేయాలి. పరిస్థితి స్థిరపడ్డాక నమోదు చేయండి.","तुरंत जाँच करें। ट्रायेज बाकी है। हालत स्थिर होने पर पंजीकरण करें।"]],
   ["Start emergency intake",["అత్యవసర నమోదు","आपात पंजीकरण शुरू करें"]],

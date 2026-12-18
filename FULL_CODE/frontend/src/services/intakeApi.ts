@@ -78,7 +78,7 @@ export type PatientHelpStatus = {
   acknowledged: boolean; resolved: boolean
 }
 export const raiseEmergency = (data: { conditions: EmergencyCondition[]; location: string; request_key: string }) =>
-  api<{ request: EmergencyRequest; created: boolean }>('/emergency/requests', { method: 'POST', data })
+  api<{ request: EmergencyRequest; created: boolean }>('/emergency/requests', { method: 'POST', data, signal: AbortSignal.timeout(10000) })
 export const emergencyFeed = (includeResolved = false) =>
   api<{ items: EmergencyRequest[]; unacknowledged: number }>('/emergency/requests' + (includeResolved ? '?include_resolved=true' : ''))
 export const acknowledgeEmergency = (reference: string) =>

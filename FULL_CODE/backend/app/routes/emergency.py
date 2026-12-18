@@ -9,7 +9,7 @@ from ..intake_schemas.emergency import EmergencyRegistration, EmergencyRequestIn
 from ..models import EmergencyRequest, User, Visit
 from ..services import identity
 from ..services.emergency import quick_registration as quick
-from ..services.emergency.notification import patient_status, request_data, staff_feed
+from ..services.emergency.notification import confirm_delivery, patient_status, request_data, staff_feed
 from ..services.visits import current_intake, find_patient, record_sources, visit_detail
 from .auth import Db, Nurse, Staff
 from .patient import ACTOR, session_key
@@ -43,7 +43,7 @@ def patient_request(data: EmergencyRequestInput, request: Request, response: Res
     hashed = quick.session_hash(session)
     client = request.client.host if request.client else "unknown"
     item, created = quick.open_request(
-        db, source="patient_portal", open_key="patient:" + hashed, conditions=data.conditions,
+        db, source="patient_portal", open_key=hashed, conditions=data.conditions,
         location=data.location, request_key=None, actor_id=actor.id if actor else None, requester_key=hashed,
         may_create=lambda: PORTAL_LIMIT.allow(client),
     )
@@ -63,7 +63,12 @@ def my_request(request: Request, db: Db):
 
 @router.get("/requests")
 def feed(db: Db, staff: Staff, include_resolved: bool = False, limit: int = Query(50, ge=1, le=200)):
-    return staff_feed(db, mark_delivered=staff.role == "nurse", include_resolved=include_resolved, limit=limit)
+    return staff_feed(db, include_resolved=include_resolved, limit=limit)
+
+
+@router.post("/requests/{reference}/received", status_code=204)
+def received(reference: str, db: Db, nurse: Nurse):
+    confirm_delivery(db, reference)
 
 
 @router.post("/requests/{reference}/acknowledge")

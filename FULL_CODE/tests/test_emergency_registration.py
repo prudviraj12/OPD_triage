@@ -43,11 +43,45 @@ def test_patient_portal_request_needs_no_form_and_is_deduplicated(app, client):
     assert len(feed["items"]) == 1
     assert feed["items"][0]["repeat_count"] == 1
     assert {c["id"] for c in feed["items"][0]["conditions"]} == {"severe_pain", "unable_to_speak"}
+    # Generating a response does not prove the nurse browser received it.
+    assert browser.get("/api/check-in/emergency").json()["request"]["staff_notified"] is False
+    path = f"/api/emergency/requests/{status['reference']}/received"
+    assert browser.post(path).status_code == 401
+    assert client.post(path).status_code == 204
     mine = browser.get("/api/check-in/emergency").json()["request"]
+    assert client.post(path).status_code == 204
+    assert browser.get("/api/check-in/emergency").json()["request"] == mine
+    with app.state.session_factory() as db:
+        stored = db.query(EmergencyRequest).one()
+        assert len(stored.open_key) <= EmergencyRequest.open_key.type.length
+        assert stored.open_key == stored.requester_key
     assert mine["staff_notified"] is True and mine["acknowledged"] is False
     # Another browser cannot read this patient's request.
     other = TestClient(app)
     assert other.get("/api/check-in/emergency").json() == {"request": None}
+
+
+def test_receipt_only_confirms_the_returned_reference(app, client, monkeypatch):
+    monkeypatch.setattr(emergency_routes, "PORTAL_LIMIT", emergency_routes.quick.RateLimiter(5, 600))
+    first, _ = patient_help(app)
+    second, result = patient_help(app)
+    reference = result.json()["request"]["reference"]
+    feed = client.get("/api/emergency/requests?limit=1").json()
+    assert [row["reference"] for row in feed["items"]] == [reference]
+    assert client.post(f"/api/emergency/requests/{reference}/received").status_code == 204
+    assert second.get("/api/check-in/emergency").json()["request"]["staff_notified"]
+    assert not first.get("/api/check-in/emergency").json()["request"]["staff_notified"]
+
+
+def test_legacy_open_key_reused(app, monkeypatch):
+    monkeypatch.setattr(emergency_routes, "PORTAL_LIMIT", emergency_routes.quick.RateLimiter(5, 600))
+    browser, response = patient_help(app)
+    with app.state.session_factory.begin() as db:
+        item = db.query(EmergencyRequest).one()
+        item.open_key = "patient:" + item.requester_key
+    again = browser.post("/api/check-in/emergency", json={})
+    assert again.status_code == 200
+    assert again.json()["request"]["reference"] == response.json()["request"]["reference"]
 
 
 def test_patient_request_requires_session_cookie(app):
@@ -63,7 +97,9 @@ def test_observer_does_not_mark_delivery_and_cannot_create(app, client):
     with TestClient(app) as observer:
         assert login(observer, "observer").status_code == 200
         assert observer.post("/api/emergency/requests", json={}).status_code == 403
-        assert observer.get("/api/emergency/requests").json()["items"][0]["first_seen_at"] is None
+        item = observer.get("/api/emergency/requests").json()["items"][0]
+        assert item["first_seen_at"] is None
+        assert observer.post(f"/api/emergency/requests/{item['reference']}/received").status_code == 403
     assert browser.get("/api/check-in/emergency").json()["request"]["staff_notified"] is False
 
 
@@ -154,3 +190,32 @@ def test_patient_checkin_after_help_request_links_visit(app, client):
     assert item["reference"] == reference and item["visit"] is not None
     assert client.post(f"/api/emergency/requests/{reference}/resolve", json={"resolution": "linked_visit"}).status_code == 200
     assert client.get("/api/emergency/requests").json()["items"] == []
+
+def test_only_configured_tunnel_accepts_patient_posts(monkeypatch, app):
+    from dataclasses import replace
+    from backend.app.config import Settings
+    from backend.app.main import create_app
+
+    origin = "https://fictional-5173.inc1.devtunnels.ms"
+    other = "https://other-5173.inc1.devtunnels.ms"
+    monkeypatch.setenv("OPD_TUNNEL_ORIGIN", origin + "/")
+    configured = Settings.from_env()
+    assert origin in configured.origins and other not in configured.origins
+    assert configured.secure_cookie
+    settings = replace(app.state.settings, origins=configured.origins, secure_cookie=configured.secure_cookie)
+    proxy = create_app(settings)
+    with TestClient(proxy, base_url=origin) as browser:
+        path = "/api/check-in/session"
+        assert browser.post(path, headers={"Origin": other}).status_code == 403
+        assert not browser.cookies
+        preflight = browser.options(path, headers={"Origin": origin, "Access-Control-Request-Method": "POST"})
+        assert preflight.headers["access-control-allow-origin"] == origin
+        response = browser.post(path, headers={"Origin": origin})
+        assert response.status_code == 204
+        cookie = response.headers["set-cookie"].lower()
+        for item in ("secure", "httponly", "samesite=strict", "path=/api/check-in"):
+            assert item in cookie
+        assert browser.post("/api/check-in/emergency", json={}, headers={"Origin": other}).status_code == 403
+        assert browser.post("/api/check-in/emergency", json={"conditions": ["invalid"]},
+                            headers={"Origin": origin}).status_code == 422
+        assert browser.post("/api/emergency/requests", json={}, headers={"Origin": origin}).status_code == 401

@@ -1,4 +1,5 @@
 import os
+import re
 import secrets
 from dataclasses import dataclass
 from pathlib import Path
@@ -39,14 +40,21 @@ class Settings:
             for host in ("localhost", "127.0.0.1")
             for port in (frontend_port, api_port)
         )
+        origins = [value.strip() for value in os.getenv("OPD_ORIGINS", local_origins).split(",") if value.strip()]
+        tunnel = os.getenv("OPD_TUNNEL_ORIGIN", "").strip().rstrip("/").lower()
+        if tunnel:
+            if not re.fullmatch(r"https://[a-z0-9-]+[.][a-z0-9-]+[.]devtunnels[.]ms", tunnel):
+                raise ValueError("OPD_TUNNEL_ORIGIN must be an exact HTTPS Dev Tunnels origin without a path")
+            origins.append(tunnel)
         return cls(
             database_url=os.getenv("DATABASE_URL") or f"sqlite:///{(WORK / 'demo.sqlite3').as_posix()}",
             secret=os.getenv("OPD_SESSION_SECRET") or _PROCESS_SECRET,
             model_dir=Path(os.getenv("OPD_MODEL_DIR") or ROOT / "ml" / "saved_models"),
             rules_path=Path(os.getenv("OPD_RULES_PATH") or Path(__file__).with_name("safety") / "demo_rules.json"),
             nlp_path=Path(nlp_path) if nlp_path else None,
-            secure_cookie=os.getenv("OPD_SECURE_COOKIE") == "1",
-            origins=tuple(origin.strip() for origin in os.getenv("OPD_ORIGINS", local_origins).split(",") if origin.strip()),
+            # Dev Tunnels terminates TLS and can rewrite Origin to http://localhost.
+            secure_cookie=bool(tunnel) or os.getenv("OPD_SECURE_COOKIE") == "1",
+            origins=tuple(dict.fromkeys(origins)),
             demo_enabled=os.getenv("OPD_DEMO_ENABLED", "1") == "1",
             ai_warmup=os.getenv("OPD_AI_WARMUP", "1") == "1",
         )

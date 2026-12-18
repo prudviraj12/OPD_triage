@@ -48,6 +48,22 @@ export async function upload<T>(path: string, form: FormData, signal?: AbortSign
   return body as T
 }
 
+// A first visit can start check-in, voice and help concurrently. Serialize cookie
+// creation across same-origin tabs so they cannot overwrite each other's session.
+let opening: Promise<void> | undefined
+export function ensurePatientSession() {
+  if (!opening) {
+    const signal = AbortSignal.timeout(10000)
+    const open = () => api<void>('/check-in/session', { method: 'POST', signal })
+    async function establish() {
+      if (navigator.locks) await navigator.locks.request('opd-patient-session', { signal }, open)
+      else await open()
+    }
+    opening = establish().finally(() => { opening = undefined })
+  }
+  return opening
+}
+
 export const getStaff = () => api<Staff>('/auth/me')
 export const getMeta = () => api<Meta>('/meta')
 export const useMeta = () => useQuery({ queryKey: ['meta'], queryFn: getMeta, staleTime: 60000 })

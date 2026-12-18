@@ -72,11 +72,22 @@ def find_request(db: Session, reference: str) -> EmergencyRequest:
     return item
 
 
+def patient_open_request(requester_key: str):
+    # The SHA-256 hex digest fits varchar(64) exactly. Older SQLite databases
+    # may still contain the overlong, prefixed key. Find both by session.
+    return select(EmergencyRequest).where(
+        EmergencyRequest.requester_key == requester_key, EmergencyRequest.open_key.is_not(None),
+        EmergencyRequest.source == "patient_portal",
+    )
+
+
 def open_request(db: Session, *, source: str, open_key: str, conditions: list[str], location: str,
                  request_key: str | None, actor_id: int | None, requester_key: str | None = None,
                  may_create=lambda: True) -> tuple[EmergencyRequest, bool]:
     """Create a request, or return the open one for the same key (no new alert). Returns (request, created)."""
     def existing():
+        if requester_key:
+            return db.scalar(patient_open_request(requester_key))
         found = db.scalar(select(EmergencyRequest).where(EmergencyRequest.open_key == open_key))
         if found is None and request_key:
             found = db.scalar(select(EmergencyRequest).where(EmergencyRequest.request_key == request_key))
@@ -166,7 +177,7 @@ def register(db: Session, state, item: EmergencyRequest, data, nurse_id: int, ve
 
 def link_patient_visit(db: Session, session_key: str, visit: Visit) -> None:
     """A patient who asked for help and then finished check-in: link the visit to the open request."""
-    item = db.scalar(select(EmergencyRequest).where(EmergencyRequest.open_key == "patient:" + session_hash(session_key)))
+    item = db.scalar(patient_open_request(session_hash(session_key)))
     if item is not None and item.visit_id is None:
         item.visit_id = visit.id
 

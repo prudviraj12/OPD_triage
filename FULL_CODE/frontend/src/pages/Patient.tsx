@@ -4,7 +4,7 @@ import { useMutation, useQuery, useQueryClient } from '@tanstack/react-query'
 import { useState } from 'react'
 import { Link } from 'react-router-dom'
 import { ArrowRight, ShieldAlert } from 'lucide-react'
-import { api } from '../api'
+import { ensurePatientSession, api } from '../api'
 import { Brand } from '../components/Brand'
 import { ErrorNotice, Loading } from '../components/ui'
 import { statusLabels, notice, type Status } from '../types'
@@ -30,7 +30,7 @@ export default function Patient() {
   })
   const submit = useMutation({
     mutationFn: async (form: FormData) => {
-      await api('/check-in/session', { method: 'POST' })
+      await ensurePatientSession()
       return api<Result>('/check-in', {
         method: 'POST',
         data: {
@@ -52,6 +52,7 @@ export default function Patient() {
     onSuccess: async () => {
       await cache.cancelQueries({ queryKey: key })
       cache.setQueryData(key, { visit: null })
+      await cache.resetQueries({ queryKey: ['my-help'] })
     },
   })
   const receipt = current.data?.visit

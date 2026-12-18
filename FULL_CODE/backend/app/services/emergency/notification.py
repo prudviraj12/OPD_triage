@@ -1,9 +1,4 @@
-"""Staff notification for emergency assistance requests.
-
-Delivery is confirmed, not assumed: a request counts as delivered only when an authenticated
-clinical staff client has fetched the open-request feed after the request was stored
-(``first_seen_at``). The patient view shows "staff notified" only from that timestamp.
-"""
+"""Delivery requires a nurse client receipt or explicit nurse acknowledgement."""
 from sqlalchemy import select, update
 from sqlalchemy.orm import Session
 
@@ -30,15 +25,19 @@ def request_data(db: Session, item: EmergencyRequest, now=None) -> dict:
     }
 
 
-def staff_feed(db: Session, mark_delivered: bool, include_resolved: bool = False, limit: int = 50) -> dict:
-    """Return the request feed. When a nurse (who can act on it) fetches it, stamp first delivery."""
+def confirm_delivery(db: Session, reference: str) -> None:
+    """Idempotent receipt from a nurse screen, distinct from clinical acknowledgement."""
+    db.execute(
+        update(EmergencyRequest).where(
+            EmergencyRequest.reference == reference, EmergencyRequest.first_seen_at.is_(None),
+            EmergencyRequest.resolved_at.is_(None),
+        ).values(first_seen_at=utcnow())
+    )
+    db.commit()
+
+
+def staff_feed(db: Session, include_resolved: bool = False, limit: int = 50) -> dict:
     now = utcnow()
-    if mark_delivered:
-        db.execute(
-            update(EmergencyRequest).where(EmergencyRequest.first_seen_at.is_(None))
-            .values(first_seen_at=now).execution_options(synchronize_session=False)
-        )
-        db.commit()
     statement = select(EmergencyRequest)
     if not include_resolved:
         statement = statement.where(EmergencyRequest.resolved_at.is_(None))

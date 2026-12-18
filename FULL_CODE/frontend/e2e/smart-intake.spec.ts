@@ -42,9 +42,19 @@ test('patient help request reaches the nurse board and the patient sees delivery
   await page.getByRole('button', { name: /I need help now/ }).click()
   await expect(page.getByText('Request saved. Waiting for the nurse station to receive it…')).toBeVisible()
   const nurse = await browser.newPage()
+  let receipts = 0
+  await nurse.route('**/api/emergency/requests/*/received', route => {
+    receipts++
+    return route.abort()
+  })
   await login(nurse)
   await expect(nurse.getByRole('region', { name: 'Emergency assistance requests' })).toContainText('Patient asked for help')
-  await expect(page.getByText('Nurses have received your request.')).toBeVisible({ timeout: 10000 })
+  await expect.poll(() => receipts).toBeGreaterThan(0)
+  const status = await page.request.get('/api/check-in/emergency')
+  expect((await status.json()).request.staff_notified).toBe(false)
+  await expect(page.getByText(/Request saved/)).toBeVisible()
+  await nurse.unroute('**/api/emergency/requests/*/received')
+  await expect(page.getByText('Nurses have received your request.')).toBeVisible({ timeout: 15000 })
   await page.reload()
   await expect(page.getByRole('button', { name: /I need help now/ })).toHaveCount(0)
   await nurse.close()
@@ -102,4 +112,30 @@ test('document scan (real OCR): original beside text, nothing applied until acce
   await medications.getByRole('button', { name: 'Accept' }).click()
   await panel.getByRole('button', { name: /Apply verified details/ }).click()
   await expect(page.getByRole('textbox', { name: 'Current medications' })).not.toHaveValue('')
+})
+
+test('a lost emergency response recovers the saved reference without another submission', async ({ page }) => {
+  let posts = 0
+  let reference = ''
+  await page.route('**/api/check-in/emergency', async route => {
+    if (route.request().method() !== 'POST') return route.continue()
+    posts++
+    const saved = await route.fetch()
+    reference = (await saved.json()).request.reference
+    await route.abort()
+  })
+  await page.goto('/patient')
+  await page.getByRole('button', { name: /I need help now/ }).click()
+  await expect(page.getByText(/Request saved/)).toBeVisible()
+  await expect(page.locator('.help-status')).toContainText(reference)
+  await expect(page.getByText(/Nurses have received/)).toHaveCount(0)
+  expect(posts).toBe(1)
+})
+
+test('blocked patient session shows urgent fallback and no success', async ({ page }) => {
+  await page.route('**/api/check-in/session', route => route.fulfill({ status: 204 }))
+  await page.goto('/patient')
+  await page.getByRole('button', { name: /I need help now/ }).click()
+  await expect(page.getByRole('alert')).toContainText('call out for help NOW')
+  await expect(page.getByText(/Request saved|Nurses have received/)).toHaveCount(0)
 })

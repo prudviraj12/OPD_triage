@@ -15,6 +15,7 @@ export function QuickRegistration({ onClose }: { onClose: () => void }) {
   const [conditions, setConditions] = useState<EmergencyCondition[]>([])
   const [location, setLocation] = useState('')
   const send = useMutation({
+    networkMode: 'always',
     mutationFn: () => raiseEmergency({ conditions, location, request_key: key.current }),
     onSuccess: () => void cache.invalidateQueries({ queryKey: ['emergency-requests'] }),
   })
@@ -36,7 +37,7 @@ export function QuickRegistration({ onClose }: { onClose: () => void }) {
           <input type="checkbox" checked={conditions.includes(item)} onChange={() => toggle(item)} />{t(conditionLabels[item])}</label>)}</div>
       <label className="field">{t("Location (optional)")}<input value={location} onChange={event => setLocation(event.target.value)} maxLength={120} placeholder="e.g. OPD waiting area, bench 3" /></label>
       {send.error && <div className="message danger" role="alert"><PhoneCall size={18} />
-        <span><strong>{t("The request was NOT recorded.")}</strong> {t("Call for help immediately using the emergency bell or phone, then try again.")}</span></div>}
+        <span><strong>{t("We could not confirm your request.")}</strong> {t("Call for help immediately using the emergency bell or phone, then try again.")}</span></div>}
       <div className="modal-actions">
         <button type="button" className="button secondary" onClick={onClose}>{t("Cancel")}</button>
         <button className="button danger-solid" disabled={send.isPending}><Siren size={18} />{send.isPending ? t('Sending…') : t('Send emergency alert')}</button>

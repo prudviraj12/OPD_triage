@@ -1,4 +1,4 @@
-import { api, upload } from '../api'
+import { ensurePatientSession, upload } from '../api'
 import type { Analysis } from './intakeApi'
 
 export type FormContext = { current: Record<string, string>; verified: string[] }
@@ -21,6 +21,6 @@ export async function transcribe(audio: Blob, language: VoiceLanguage, mode: 'st
   form.append('consent', 'true')
   if (context) { form.append('current', JSON.stringify(context.current)); form.append('verified', JSON.stringify(context.verified)) }
   // The patient endpoint needs the anonymous check-in session (idempotent).
-  if (mode === 'patient') await api('/check-in/session', { method: 'POST', signal })
+  if (mode === 'patient') await ensurePatientSession()
   return upload<Transcription>(mode === 'staff' ? '/voice/transcribe' : '/check-in/voice', form, signal)
 }
