@@ -1,127 +1,298 @@
 # OPD Triage Assistant
-Zenith 2K26 · Team M1887 · MLR Institute of Technology
 
-A nurse at a fictional district hospital has up to one minute to screen an arrival. Two first-contact doctors see about 800 visits a day. This research prototype recommends a priority, department and warning signs, or sends the visit directly to a nurse for review. Only a staff decision confirms a patient's priority. Use synthetic records only. The TalentAP H1 rubric is a teaching exercise and the system has no clinical validation.
+**Team M1887 · Use case H1 · Zenith 2K26 problem statement HC-01 · MLR Institute of Technology**
 
-## Finalized active model
+A local, nurse-in-the-loop triage assistant for a busy outpatient department. It recommends a
+priority level, a department and warning signs for every arrival, or sends the visit straight to a
+nurse when it cannot assess it safely. A nurse confirms every decision.
 
-**Original Logistic Regression** powers the nurse workspace, backend API and submission generator. All three load `FULL_CODE/ml/saved_models/h1.joblib` and verify its SHA-256 against the recorded production fingerprint. Its emergency probability threshold is **0.12** and its common red flag probability threshold is **0.40**. Tuned LR, CatBoost, ensemble, transformer and neural red flag models are available only for research.
+> Research prototype built on the organisers' synthetic data. It is **not clinically validated** and
+> must not be used for real patients.
 
-For setup, restore the saved production artifact from a verified copy if it is missing. For the historical benchmark, `evaluate_models.bat` loads `FULL_CODE/ml/saved_models/hybrid/heads27.joblib`, verifies its training-frame hash, and scores fresh predictions on the 2,285 visits from August 27 through 29. The production artifact was fitted on all 21,455 labelled visits and is used to generate the hidden-test submission.
+## Problem statement
 
-## Run on Windows
+A district-hospital OPD receives about 800 visits a day, and two first-contact doctors see them in
+arrival order. A nurse has roughly one minute to screen each arrival, and complaints come in
+English, Hindi, Telugu and transliterated mixes. HC-01 asks for an assistant that:
 
-Install Python 3.12, Node.js 22 with npm, and Chrome for browser tests. Place the original H1_OPD_Triage_Assistant.zip next to this README. Alternatively set H1_PACKAGE to the extracted folder containing the organisers' evaluate.py. From Command Prompt:
+- predicts a five-level triage priority, the department and the official red-flag codes from intake
+  information only,
+- never misses emergencies cheaply: the organisers' scorer charges 20 for a missed emergency
+  and much less for over-triage,
+- applies hard-coded escalation rules, handles missing and implausible vital signs, and abstains
+  when a visit cannot be assessed,
+- writes the official `submission/H1_predictions.csv`,
+- as a stretch goal, simulates FCFS against priority scheduling for two doctors using the arrival log.
+
+## Proposed solution
+
+1. **Safety rules first.** Every vital sign is validated, then deterministic rules check vital-sign
+   cut-offs and multilingual red-flag phrases. A critical finding sends the visit to Emergency
+   immediately, without the model.
+2. **Abstain when unsafe.** Visits with no usable complaint and almost no vitals, or with
+   conflicting readings, go straight to a nurse (`ABSTAIN`).
+3. **Model for the rest.** A sparse logistic-regression model on character and word n-grams plus
+   structured vitals predicts level, department, emergency risk and red flags. Rules can raise its
+   level but never lower it.
+4. **Nurse decides.** The nurse approves or overrides with a reason, and the patient joins a queue
+   ordered by confirmed priority.
+
+The same decision function serves the web application, the API and the submission generator.
+
+## Features
+
+| Area | Features |
+|---|---|
+| Triage | Five levels, department routing, 30 official red-flag codes, emergency alerts, abstention, measurement checks with raw values kept, reassessment with revision history |
+| Nurse workspace | Queue, dashboard, alerts board, patient history, override with reason, fictional presets |
+| Patient portal | Self check-in, private receipt, "I need help now" button, spoken complaint |
+| Smart intake | Local voice transcription (English, Hindi, Telugu), document scanning (OCR), rule-based field extraction with per-field nurse verification, follow-up questions, returning-patient verification, device-reading simulator |
+| Management | Aggregate operations analytics, model evaluation, simulated waiting times |
+| Security | Role-based access (nurse, observer, management), Argon2 passwords, signed cookies, origin checks, no clinical data in audit logs |
+
+## Technology stack
+
+| Layer | Technology |
+|---|---|
+| Frontend | React 19, TypeScript, Vite, Tailwind CSS 4, TanStack Query, Three.js heart model |
+| Backend | Python 3.12, FastAPI, Pydantic 2, SQLAlchemy 2, Alembic |
+| Database | PostgreSQL 18 (optional) or SQLite (default) |
+| Machine learning | scikit-learn 1.7.2, NumPy, pandas, joblib |
+| Speech and OCR (optional) | faster-whisper large-v3-turbo, Tesseract OCR, OpenCV, PyMuPDF |
+| Testing | pytest, Vitest, Playwright |
+
+## System architecture
+
+```mermaid
+flowchart LR
+    subgraph Browser["Browser: React + TypeScript"]
+        P[Patient portal]
+        N[Nurse workspace]
+        M[Management]
+    end
+    subgraph API["FastAPI (one process, 127.0.0.1)"]
+        R[Routes + role checks]
+        S[Services: assessments, patients,<br/>emergency, smart intake, reporting]
+        AI[AI worker: Whisper, Tesseract]
+    end
+    subgraph ML["ml/ package"]
+        SR[Safety rules]
+        D[decide]
+        MOD[(h1.joblib<br/>SHA-256 pinned)]
+    end
+    DB[(PostgreSQL or SQLite)]
+    P & N & M -->|/api| R --> S
+    S --> D --> SR
+    D --> MOD
+    S --> DB
+    S --> AI
+    G[generate_submission.bat] --> D
+```
+
+It is a modular monolith: one API process, one single-page app and one database, all on the local
+machine, with no external AI services. Details: [SYSTEM_ARCHITECTURE.md](FULL_CODE/docs/architecture/SYSTEM_ARCHITECTURE.md).
+
+## Machine-learning architecture
+
+| Part | Detail |
+|---|---|
+| Inputs | Intake columns only: age, months, sex, pregnancy, arrival mode, BP, pulse, temperature, SpO₂, complaint, conditions, medications. No visit IDs, timing, labs, ECG or imaging |
+| Text features | Character TF-IDF (2–5-grams, ×3) and word TF-IDF (1–2-grams, ×2) on the normalised original text, with no translation |
+| Structured features | Scaled age and vitals, bands, cleaning status and missingness (×0.6) |
+| Heads | Logistic regression (`C=9`, liblinear) for level, department, emergency (binary) and 30 one-vs-rest red flags |
+| Thresholds | Emergency 0.12, red flag 0.40, chosen on August 23–26 with the official scorer |
+| Training | Chronological: fit before August 23, tune August 23–26, hold out August 27–29, then refit on all 21,455 labelled visits |
+
+Details: [ML_ARCHITECTURE.md](FULL_CODE/docs/machine_learning/ML_ARCHITECTURE.md) and
+[MODEL_TRAINING.md](FULL_CODE/docs/machine_learning/MODEL_TRAINING.md).
+
+## Safety rules
+
+- **Measurement checks:** plausible ranges; °F converted to °C; BP needs a valid pair; the raw value
+  is always kept.
+- **Level 1:** life-threatening phrases, SpO₂ < 85, age-specific severe hypotension, child pulse < 60, shock.
+- **Level 2:** any red-flag code (29 multilingual phrase families plus context rules), SpO₂ < 92,
+  age-specific tachycardia or bradycardia, dangerous BP, severe pregnancy hypertension.
+- **Floors:** amber vitals give at least Level 3; infants under three months at least Level 4.
+- **Negation:** "no chest pain", "सीने में दर्द नहीं है" and "gunde noppi ledu" are not counted.
+- **Abstention:** an uninformative complaint with at most one usable vital, conflicting or
+  implausible readings, or an unknown infant age.
+- **Routing:** Level 1–2 always go to Emergency/Casualty; under-12s go to Paediatrics instead of
+  General Medicine or Chest.
+
+Details: [SAFETY_ENGINE.md](FULL_CODE/docs/machine_learning/SAFETY_ENGINE.md).
+
+## Database overview
+
+There are 14 tables, managed by Alembic migrations 0001–0004: users, departments, patients, visits, intake
+revisions, vital signs, complaints (original text kept verbatim), assessments, nurse decisions,
+emergency alerts, emergency requests, field provenance, device readings and audit logs. SQLite is
+used by default; set `DATABASE_URL` for PostgreSQL. ER diagram and table guide:
+[DATABASE_ARCHITECTURE.md](FULL_CODE/docs/database/DATABASE_ARCHITECTURE.md).
+
+## Installation prerequisites
+
+| Requirement | Notes |
+|---|---|
+| Windows 10 or 11 | Commands below are for Command Prompt |
+| Python 3.12 | Must be on PATH or available through the `py` launcher |
+| Node.js 22 with npm | For the frontend |
+| Google Chrome | For browser tests and camera or microphone demos |
+| `H1_OPD_Triage_Assistant.zip` | The organiser-provided package. Place it **next to this README** (or set `H1_PACKAGE` to its extracted folder). It is not redistributed in this repository |
+| Internet access during setup | For pip and npm packages |
+
+## Setup (Windows)
 
 ```bat
-cd FULL_CODE
+cd OPD_triage\FULL_CODE
 setup.bat
+```
+
+`setup.bat` creates `..\.venv`, installs `requirements.txt` and the locked frontend packages, and
+writes a local `.env` with a random session secret. It then **prepares the model** (next section),
+applies database migrations, and creates the fictional demo accounts.
+
+## Model preparation
+
+The trained model (`FULL_CODE\ml\saved_models\h1.joblib`, about 25 MB) is not stored in Git, as the
+organisers require. On a fresh clone `setup.bat` rebuilds it automatically from the organiser package.
+Before running `evaluate_models.bat`, also build the historical holdout checkpoint with:
+
+```bat
+prepare_model.bat
+```
+
+This command:
+
+1. extracts the official package to `.opd\official\`,
+2. refits the recorded production configuration (logistic regression, thresholds 0.12 and 0.40) on
+   all 21,455 labelled visits,
+3. **keeps the file only if its SHA-256 equals the pinned production fingerprint**
+   `afd3e9803936dc801c8febfa0e6d2ad0e7bc7288eb01c8ac82187be7022933bf`, and never overwrites an
+   existing model,
+4. rebuilds the historical August 1–26 checkpoint (`ml\saved_models\hybrid\heads27.joblib`) that
+   `evaluate_models.bat` scores on the holdout.
+
+The application, API and submission generator refuse any model file with a different fingerprint.
+Do not run `train_models.bat`. It re-runs threshold selection and would replace the model.
+
+## Start the application
+
+```bat
 start.bat
 ```
 
-Setup installs locked frontend dependencies, creates a virtual environment beside this README, applies Alembic migrations, verifies the finalized H1 artifact and seeds fictional demo accounts. The default local database is SQLite. An existing DATABASE_URL in the project-root .env selects PostgreSQL. The supplied example environment is in FULL_CODE. Startup binds the API and UI to loopback. Open http://127.0.0.1:5173 and choose a portal. Use Ctrl+C to stop the servers. Demo nurse and management accounts are demo.nurse and demo.management with the local demonstration password TriageDemo!26. Keep the demo off public networks.
+Open **http://127.0.0.1:5173**. API documentation is at http://127.0.0.1:8000/docs. Both servers
+listen on `127.0.0.1` only. Press Ctrl+C to stop them.
 
-## Reproduce the submission
+## Demo accounts
 
-Run these commands from FULL_CODE with the saved checkpoints in place. The original archive, extracted data, databases, credentials and learned weights are excluded from Git. The submission CSV and aggregate reports are included.
+No password is shipped with the code.
+
+- `setup.bat` creates two fictional accounts, **`demo.nurse`** and **`demo.management`**, with a
+  password generated on your machine. It is saved in `.opd\demo-credentials.txt` next to this
+  README. That folder is git-ignored.
+- On the sign-in page, **Sign in as demo nurse** and **Sign in as demo manager** use that local
+  password automatically.
+- To choose your own password, add `OPD_DEMO_PASSWORD=<your password>` to the project-root `.env`
+  before running `setup.bat`. To change it later, run:
+  `..\.venv\Scripts\python.exe -m backend.app.demo.seed --reset-demo-password`
+- Use fictional data only and keep the demo off public networks.
+
+## Optional: voice and document scanning
 
 ```bat
-prepare_data.bat
-baseline.bat
-evaluate_models.bat
-generate_submission.bat
-validate_submission.bat
-simulate_queue.bat
-run_tests.bat --browser
-..\.venv\Scripts\python.exe -m scripts.evaluation.benchmark_h1
-package_submission.bat
+setup_intake.bat
 ```
 
-Packaging validates the predictions and archives a fresh local clone of the committed branch. Commit any intended changes before packaging. The provisional output is M1887_H1.zip. The event is Zenith 2K26. TalentAP H1 defines the technical and submission requirements. The separate Participant Coding Guidelines were unavailable. Final team-ID confirmation and review against those guidelines remain outstanding.
+This installs faster-whisper, OpenCV, PyMuPDF and Tesseract (through winget) and downloads the
+speech model (about 1.6 GB). Manual entry and emergency assistance work without it. See
+[INSTALLATION.md](FULL_CODE/docs/operations/INSTALLATION.md).
+
+## Testing
+
+```bat
+run_tests.bat            rem pytest, Vitest, type-checked production build
+run_tests.bat --browser  rem plus 21 Playwright browser tests in Chrome
+```
+
+Latest run with `setup_intake.bat` installed: pytest 182 passed and 3 skipped (the skipped tests
+need optional ensemble checkpoints), Vitest 13 passed, and Playwright 21 passed. On a fresh clone
+after `setup.bat` alone, the voice and OCR tests are skipped (pytest 139 passed, 15 skipped), and 3
+browser tests that drive the microphone and the document scanner need `setup_intake.bat` first.
+Tests use temporary databases and random per-run passwords. See
+[TESTING.md](FULL_CODE/docs/operations/TESTING.md).
+
+## Evaluation results
+
+Holdout of 2,285 labelled visits (August 27–29), scored with the organisers' `evaluate.py`
+(`evaluate_models.bat`):
+
+| Metric | Supplied baseline | H1 assistant |
+|---|---:|---:|
+| Official primary score (range −0.6 to 1.0) | 0.4280 | **0.9192** |
+| Emergency recall, including nurse referrals | 49.41 % | **98.82 %** (84 / 85) |
+| Missed true emergencies | 43 | **1** |
+| Department accuracy | 63.96 % | 97.32 % |
+| Red-flag micro-F1 | 0.354 | 0.777 |
+| Exact level accuracy (non-abstained) | 62.66 % | 95.51 % |
+| Abstained | 1.31 % | 5.43 % |
+
+Two-doctor simulation on the same holdout: priority scheduling cut the mean wait of true
+emergencies from **14.21 to 0.89 minutes** (−93.7 %). Non-emergency waits rose from 16.98 to 17.52
+minutes.
+
+These are holdout results on synthetic data. Hidden-test accuracy is known only to the organisers.
+The multilingual rules were written after studying the holdout misses, so the holdout is no longer
+fully blind. Full breakdown: [MODEL_EVALUATION.md](FULL_CODE/docs/machine_learning/MODEL_EVALUATION.md).
+
+## Generate and validate predictions
+
+```bat
+generate_submission.bat   rem writes submission\H1_predictions.csv from the verified model
+validate_submission.bat   rem checks it with the organisers' loader and schema rules
+simulate_queue.bat        rem FCFS vs priority simulation, writes FULL_CODE\reports\simulation\
+evaluate_models.bat       rem holdout benchmark against the supplied baseline
+package_submission.bat    rem builds M1887_H1.zip from a fresh clone of the committed branch
+```
+
+The submission has 8,872 rows with the columns
+`visit_id, triage_level, department, red_flags, confidence`. ABSTAIN rows leave department and
+confidence blank.
 
 ## Repository layout
 
 ```
-FULL_CODE/
-  backend/app/      FastAPI: api/ (routes, dependencies), core/, middleware/, database/, models/, schemas/, services/
-  backend/alembic/  migrations 0001-0004
-  frontend/src/     React: app/, pages/{landing,patient,nurse,management}, features/, components/, services/
-  ml/               active pipeline: data_processing, features, models, safety, inference, evaluation, training
-  ml/experiments/   research only (controlled, emergency_study, deep_learning, ensemble)
-  simulation/       two-doctor FCFS and priority scheduling
-  reports/          evaluation, simulation, performance and experiment results
-  scripts/          setup, deployment, testing, evaluation, submission
-  requirements/     base, intake, deep_learning, ensemble, emergency_study
-  tests/            safety, machine_learning, integration
-  docs/             architecture, requirements mapping, ML, features, operations
+README.md, .gitignore
 submission/H1_predictions.csv
+FULL_CODE/
+  *.bat            setup, start, tests, model preparation, evaluation, submission, packaging
+  backend/         FastAPI app (api, core, middleware, database, models, schemas, services) and Alembic
+  frontend/        React app (pages by role, features, components) and Playwright tests
+  ml/              active pipeline (data_processing, features, models, safety, inference, evaluation,
+                   training), research in ml/experiments/, retired code in ml/legacy/
+  simulation/      two-doctor scheduling
+  reports/         evaluation, simulation, performance and experiment results
+  scripts/         setup, deployment, testing, evaluation, submission helpers
+  requirements/    base and optional dependency sets
+  tests/           safety, machine_learning, integration
+  notebooks/       model walkthrough notebook
+  docs/            documentation index: FULL_CODE/docs/README.md
 ```
 
-Documentation index: [FULL_CODE/docs/README.md](FULL_CODE/docs/README.md). The HC-01 requirement-by-requirement mapping is in [REQUIREMENTS_MAPPING.md](FULL_CODE/docs/problem_statement/REQUIREMENTS_MAPPING.md).
+HC-01 requirement-by-requirement mapping:
+[REQUIREMENTS_MAPPING.md](FULL_CODE/docs/problem_statement/REQUIREMENTS_MAPPING.md).
 
-## Data and architecture
+## Known limitations
 
-The official package contains 21,455 labelled synthetic visits, 8,872 hidden-label visits, an arrival log covering all 30,327 visits, 13 departments and 30 allowed warning codes. Training visits span August 3–29, 2026. The test period spans August 30–September 9. One-to-one joins use visit_id. Visits have no linked patient identity. The model uses intake information only. Visit IDs, consultation timing, labels and future visits are excluded from predictive features.
+- Trained and evaluated on synthetic data only. Not clinically validated.
+- One holdout emergency is still missed: "BP very high + pain in head" with no BP recorded.
+- The Management → Model evaluation screen shows the stored training report
+  (`reports/evaluation/h1_results.json`, primary score 0.8667). It was written before the
+  multilingual rules. The current benchmark is the 0.9192 above.
+- Speech supports only English, Hindi and Telugu. OCR reads printed text, not handwriting.
+- Only a synthetic device simulator exists.
+- No timed nurse usability study has been done, so the 60-second target is unverified.
+- Emergency alerts reach nurse screens by 3-second polling.
 
-Training level counts are 89, 766, 3,959, 9,677 and 6,964 for Levels 1–5. There are 855 true emergencies and 413 unassessable records. Both BP columns are missing in 4,532 training visits, pulse in 2,122, temperature in 2,354 and oxygen in 2,558. The preparation command writes the full class, department, red-flag and missing-value distributions to .opd/h1/data-audit.json.
-
-React and TypeScript provide the public page and three portals. FastAPI and SQLAlchemy persist original intake, assessment revisions, triggered rules, staff decisions and audit events. Migration 0003 adds nullable infant age, pregnancy and arrival mode, and seeds the official catalogue. Existing records keep their original department IDs and names, including retired departments. New decisions use the official catalogue. Optional duration, severity and respiratory rate remain available for historical compatibility.
-
-The nurse registration and batch CSV generator both use the decision function in FULL_CODE/ml/inference/predictor.py. An authenticated nurse may also POST a single flat official intake to /api/intake/h1-assessment. This returns an assessment without registering a fictional patient. Raw and cleaned measurements, conversion status, triggered rules and priority changes are available for review.
-
-## Decision policy
-
-1. Check each measurement against primer section 7. BP requires a usable pair. Zero indicates a missing BP measurement. Contradictory or incomplete pairs require review. Convert temperatures between 86 and 113 °F to Celsius. Retain the original readings.
-2. Apply independent section 3 emergency rules, including age-specific pulse and systolic cut-offs, infant temperature, pregnancy BP, oxygen and life-threatening symptom evidence. Critical findings return immediately. Any detected official red flag enforces at least Level 2. Emergency predictions always route to Emergency/Casualty.
-3. Apply the primer's unassessable criterion when the complaint gives no usable information and at most one vital is usable. Conflicting or implausible measurements and uncertain infant age can also require immediate nurse review. Missing optional fields alone do not cause abstention. A missing local model sends noncritical cases to review.
-4. For the other visits, combine normalised Unicode character and word n-grams with cleaned vital signs, missingness, age, conditions, medications, pregnancy, sex and arrival mode. Separate classifiers estimate level, emergency risk, department and multiple red flags. Enforce amber and infant priority floors and paediatric routing. Confidence is the classifier output for the returned level where available. Rule-only and abstained visits leave confidence blank.
-
-The text model learns from the organisers' multilingual complaints and requires no translation service. Handwritten symptom rules also check context and negation. Free text, historical symptoms, transliteration, rare warning signs and simultaneous symptoms can still be misinterpreted. The package supplies no reliable per-language labels. The holdout report distinguishes Devanagari-containing complaints from the remaining complaints. Performance for individual transliterated languages is unverified.
-
-## Evaluation
-
-Earlier labelled visits through August 22 trained the candidate models. August 23–26 selected emergency and warning-code thresholds against the supplied scorer. Sparse logistic regression scored 0.8463 on development. The best SGD logistic candidate scored 0.7914. The selected configuration used thresholds of 0.12 and 0.40. The selected model was refitted through August 26 for the final August 27–29 holdout. The competition model was subsequently refitted on all 21,455 labelled visits. Some liblinear fits reached the iteration limit.
-
-| Metric on the same 2,285 holdout visits | Supplied baseline | H1 assistant |
-|---|---:|---:|
-| Official primary score | 0.427950 | 0.919181 |
-| Normalised safety score | 0.382985 | 0.910839 |
-| Emergency recall including nurse referrals | 49.41% | 98.82% |
-| Missed true emergencies out of 85 | 43 | 1 |
-| Department accuracy | 63.96% | 97.32% |
-| Red-flag micro F1 | 0.353741 | 0.777143 |
-| Emergency precision for predicted Levels 1–2 | 58.82% | 71.43% |
-| Exact level accuracy among non-abstained visits | 62.66% | 95.51% |
-| Abstained visits | 30 (1.31%) | 124 (5.43%) |
-| Non-emergency under-triage count | 274 | 24 |
-| Over-triage count | 523 | 69 |
-
-The one remaining missed emergency (OPD-DRWUF9BB, reference Level 2, predicted Level 5) reads "BP very high x 1d + pain in head" with no recorded blood pressure. A near-identical training complaint, "BP very high, pain in head", is labelled Level 4, so intake text alone cannot separate them. Four of the 84 catches were nurse referrals. The assistant sent all 43 unassessable holdout visits and 81 additional visits to review. The full labelled baseline reproduction scored 0.4645. The official scoring treats emergency abstention as a catch. A missed emergency costs 20.
-
-### Multilingual red-flag rules
-
-Before this revision, emergency recall was 90.59% with eight missed emergencies (primary score 0.866704). Seven were red flags written in Hindi, Telugu, Bengali, Marathi or uncommon English, for example "khansi mein bahut khoon aaya" (coughing up blood), "keetnashak chhidakte samay" (pesticide spraying), "chhatit dukhtay, dham lagtoy" (chest pain and breathlessness) and "had convulsions". The rule layer in `ml/safety/` now recognises these phrasings for severe bleeding, seizure, major trauma, cardiac chest pain, poisoning and major burns. It also treats sweating with breathlessness, vomiting, giddiness or weakness, without fever, as an atypical cardiac presentation. Chest pain on coughing is excluded from the cardiac flag.
-
-Every phrase was taken from, and measured on, labelled visits before August 27. On those training visits the new rules escalated 138 additional visits to Level 2 or above, and all 138 were reference Level 1 or 2. They removed 32 cardiac flags, all reference Level 3 pneumonia-type "chest pain when coughing" complaints, and lost no correct flag. On the holdout, 22 visits were newly escalated, all reference Level 1–2. The holdout misses guided which flags were examined, so the holdout figures are no longer a fully blind estimate. Rare-code recall and untested languages remain limitations. Holdout batch prediction took 1.10 seconds compared with 1.39 seconds for the baseline. Hidden truth was unavailable. See the complete scorer components, confusion matrices, script cohorts, timings and development candidates in [the evaluation report](FULL_CODE/reports/evaluation/h1_results.json).
-
-## Two-doctor simulation
-
-Each OPD day starts at 08:00 with two available doctors. The scheduler releases visits at their official arrival times, assigns the next available doctor and honours each recorded consultation duration without preemption. FCFS uses arrival time and token order. Priority scheduling uses the predicted level, then the same arrival order. Abstentions receive immediate nurse review and are simulated at priority 2. Nurse processing time is assumed zero. There is no cross-day backlog or ageing adjustment. Lower-priority patients can wait longer. The report includes the effect on non-emergency waits, tail waits, utilisation and waits by level. Ground truth is used only after scheduling to identify true emergencies on the holdout. The hidden cohort uses predicted emergency status. [Simulation results](FULL_CODE/reports/simulation/h1_simulation.json)
-
-On the 2,285-visit holdout, priority scheduling reduced mean true-emergency wait from 14.21 to 0.89 minutes (93.73%). Median wait fell from 2.93 to 0.23 minutes, and p95 fell from 50.91 to 0.80 minutes. The longest emergency wait fell from 58.00 to 51.98 minutes. That visit is the one remaining missed emergency, which was queued at Level 5. Non-emergency mean wait increased from 16.98 to 17.52 minutes. These results describe simulated doctor availability and predicted priorities. They show a risk for individual patients when an emergency is missed.
-
-## Application latency
-
-In 50 local routine assessments, cold model loading took 830 ms. Warm shared inference took 5.70 ms at p50 and 8.32 ms at p95. Authenticated SQLite assessment requests through the ASGI test client took 22.52 ms at p50 and 36.00 ms at p95. These timings exclude network transit. A timed usability study with nurses remains outstanding. [Benchmark](FULL_CODE/reports/performance/h1_latency.json)
-
-## Judge walkthrough
-
-1. Open Patient check-in and register a fictional arrival. Refresh to show the private receipt. Open the nurse queue to find that arrival.
-2. In New patient, load **Illustrative emergency**. Show the oxygen reading of 83% and its independent Level 1 alert before saving. Open the assessment, show Emergency/Casualty and acknowledge the alert.
-3. Load **Multiple red flags** for Level 2, then **Infant fever** and **Pregnancy blood pressure**. Inspect the codes and measurement checks. Use the Telugu or Hindi complaint to demonstrate preservation of the original text.
-4. Load **Ambiguous complaint** to demonstrate ABSTAIN and the immediate review queue. Use **Unavailable vital signs** to show that a missing measurement can still permit an assessment.
-5. Register **Routine complaint**, approve the suggestion, then record a reasoned nurse override. Inspect its revision history and queue position. Patient receipts disclose only the nurse-confirmed department.
-6. Open Management → Model evaluation for official baseline comparison, emergency recall and simulated waiting times. Management receives aggregate views. Access to individual clinical records remains staff-restricted.
-
-The source and licence for the retained CC0 anatomical heart are documented in [the original UI progress report](FULL_CODE/docs/development_history/UI_PROGRESS.md). [Integration checklist and verification](FULL_CODE/docs/development_history/H1_PROGRESS.md)
-
+Complete list: [LIMITATIONS.md](FULL_CODE/docs/operations/LIMITATIONS.md).

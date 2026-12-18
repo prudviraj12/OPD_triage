@@ -20,6 +20,7 @@ M1887_H1.zip
 !.env.example
 *.log
 **/models/
+build/
 # Source packages named models/ (weights stay ignored through **/saved_models/ and the rule above)
 !FULL_CODE/backend/app/models/
 !FULL_CODE/ml/models/

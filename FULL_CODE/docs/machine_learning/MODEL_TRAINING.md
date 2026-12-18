@@ -69,6 +69,25 @@ The multilingual red-flag rules and the post-negation rule were added after the 
 They live in `ml/safety/` and run outside the model, so no retraining was needed and the artifact
 fingerprint did not change. Their effect is measured in [MODEL_EVALUATION.md](MODEL_EVALUATION.md).
 
+## Rebuilding the model on a fresh clone
+
+The model file is not in Git (the organisers ask for models to be kept out of the ZIP).
+`prepare_model.bat` (`python -m ml.h1 reproduce`, `ml/training/reproduce.py`) refits the recorded
+production configuration on all 21,455 labelled visits, exactly as the final step above did. It keeps
+the file only if its SHA-256 equals the pinned fingerprint, and never overwrites an existing model.
+`setup.bat` runs it automatically when the model is missing.
+
+A rebuild has the same vocabularies, IDF weights and coefficients as the production model. Only two
+recorded values differ at the byte level: scikit-learn's `_stop_words_id`, a memory address of the
+fitting process that is used only for a consistency warning, and the class path the pickle names
+(the production file predates the package split and names `ml.h1_model.Predictor`, the same class
+re-exported by `ml/h1_model.py`). The rebuild restores both, so the file is byte-identical
+(verified: SHA-256 `afd3e980…` on a clean virtual environment) and passes the unchanged integrity check. Rerunning `train()` itself would **not**
+reproduce the model: with the current safety rules its threshold search now prefers 0.30 / 0.70.
+
+`prepare_model.bat` also rebuilds `hybrid/heads23.joblib` and `heads27.joblib`
+(`ml.experiments.ensemble.checkpoints`), which `evaluate_models.bat` needs for the holdout benchmark.
+
 ## Research training
 
 Research candidates (tuned LR, CatBoost, ensemble, transformer, neural red-flag detector) train

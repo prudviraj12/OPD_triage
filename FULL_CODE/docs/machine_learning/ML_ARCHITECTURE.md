@@ -60,12 +60,12 @@ dual=True, random_state=42)`, wrapped one-vs-rest where needed. The red-flag hea
 `class_weight="balanced"`. The saved model uses emergency threshold **0.12** and red-flag threshold
 **0.40**, selected on the August 23–26 development window (see [MODEL_TRAINING.md](MODEL_TRAINING.md)).
 
-### Saved artifacts (`ml/saved_models/`, not in Git)
+### Saved artifacts (`ml/saved_models/`, not in Git; rebuilt by `prepare_model.bat`)
 
 | File | Role | Used by |
 |---|---|---|
 | `h1.joblib` | **Production model**, fitted on all 21,455 labelled visits. SHA-256 `afd3e980…22933bf` | Nurse workspace, API, `generate_submission.bat` |
-| `h1-incumbent-afd3e9803936.joblib` | Byte-identical backup of the production model | Restore only |
+| `h1-incumbent-afd3e9803936.joblib` | Byte-identical backup of the production model (team machine only) | Restore only |
 | `hybrid/heads27.joblib` | Historical fit on visits before August 27, same architecture | `evaluate_models.bat` holdout benchmark |
 | `controlled/`, `models.joblib` | Research and legacy artifacts | Experiments and legacy tests |
 

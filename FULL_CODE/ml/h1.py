@@ -10,7 +10,15 @@ import json
 from pathlib import Path
 from tempfile import NamedTemporaryFile
 
-from .data_processing.official_data import MODEL, PACK, REPORT, SUB, labelled, prepare, read
+from .data_processing.official_data import (
+    MODEL,
+    PACK,
+    REPORT,
+    SUB,
+    labelled,
+    prepare,
+    read,
+)
 from .evaluation.evaluate import baseline, evaluate_original
 from .evaluation.metrics import module, score
 from .evaluation.submission import validate
@@ -35,6 +43,7 @@ def main():
             "predict",
             "validate",
             "simulate",
+            "reproduce",
         ],
     )
     cmd = p.parse_args().command
@@ -64,6 +73,10 @@ def main():
             path.replace(SUB)
         finally:
             path.unlink(missing_ok=True)
+    elif cmd == "reproduce":
+        from .training.reproduce import reproduce
+
+        reproduce()
     elif cmd == "simulate":
         from simulation.wait_time_analysis import simulate
 

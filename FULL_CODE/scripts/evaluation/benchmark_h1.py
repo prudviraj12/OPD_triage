@@ -1,6 +1,7 @@
 """Measure cold/warm live assessment and authenticated HTTP latency on a disposable database."""
 
 import json
+import secrets
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from time import perf_counter
@@ -9,15 +10,17 @@ import numpy as np
 from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
+from backend.app.core.security import PASSWORDS
 from backend.app.database import Base
-from backend.app.demo.seed import DEMO_PASSWORD, DEMO_USER, seed_catalog
+from backend.app.demo.seed import DEMO_USER, seed_catalog
 from backend.app.main import create_app
 from backend.app.models import User
-from backend.app.core.security import PASSWORDS
-from backend.app.services.assessments.safety_rules import official_row
 from backend.app.schemas import IntakeInput
+from backend.app.services.assessments.safety_rules import official_row
 from ml.data_processing.official_data import LATENCY_REPORT, MODEL
 from ml.inference.predictor import decide
+
+DEMO_PASSWORD = secrets.token_urlsafe(16)  # benchmark-only account in a temporary database
 
 
 def main():

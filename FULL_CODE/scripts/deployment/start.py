@@ -34,8 +34,22 @@ def check_port(port: int, variable: str):
         raise SystemExit(f"Port {port} is in use. Set {variable} in .env or stop the process using the port.") from None
 
 
+def demo_password():
+    """The local demo password for the one-click demo sign-in: OPD_DEMO_PASSWORD, or the one
+    setup generated in .opd/demo-credentials.txt. None when neither exists."""
+    configured = os.getenv("OPD_DEMO_PASSWORD", "").strip()
+    if configured:
+        return configured
+    credentials = WORK / "demo-credentials.txt"
+    if credentials.is_file():
+        for line in credentials.read_text(encoding="utf-8").splitlines():
+            if line.startswith("password: "):
+                return line.removeprefix("password: ").strip()
+    return None
+
+
 def main():
-    Settings.from_env()
+    settings = Settings.from_env()
     api_port = int(os.getenv("OPD_API_PORT", "8000"))
     frontend_port = int(os.getenv("OPD_FRONTEND_PORT", "5173"))
     check_port(api_port, "OPD_API_PORT")
@@ -49,10 +63,17 @@ def main():
         ([sys.executable, "-m", "uvicorn", "backend.app.main:app", "--host", "127.0.0.1", "--port", str(api_port)], ROOT),
         ([node, "node_modules/vite/bin/vite.js", "--host", "127.0.0.1", "--port", str(frontend_port), "--strictPort"], ROOT / "frontend"),
     ]
+    frontend_env = dict(os.environ)
+    password = demo_password() if settings.demo_enabled else None
+    if password:
+        frontend_env["VITE_OPD_DEMO_PASSWORD"] = password
+    else:
+        frontend_env.pop("VITE_OPD_DEMO_PASSWORD", None)
     processes = []
     try:
         for command, directory in commands:
-            processes.append(subprocess.Popen(command, cwd=directory))
+            env = frontend_env if directory != ROOT else None
+            processes.append(subprocess.Popen(command, cwd=directory, env=env))
         while all(process.poll() is None for process in processes):
             sleep(0.4)
         raise SystemExit("An application process exited. Review its output above.")

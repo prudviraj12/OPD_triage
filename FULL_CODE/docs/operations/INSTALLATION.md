@@ -12,7 +12,7 @@ folder first, so it can be started from anywhere.
 | Node.js with npm | 22 |
 | Google Chrome | Only for browser tests and camera/microphone demos |
 | Official package | `H1_OPD_Triage_Assistant.zip` next to the root `README.md`, or `H1_PACKAGE` set to the extracted folder |
-| Production model | `FULL_CODE\ml\saved_models\h1.joblib` (not in Git; restore it from a verified copy) |
+| Production model | Not in Git. `setup.bat` (or `prepare_model.bat`) rebuilds `FULL_CODE\ml\saved_models\h1.joblib` from the official package and keeps it only if its SHA-256 matches the pinned fingerprint |
 
 ## 1. Base application
 
@@ -34,8 +34,11 @@ start.bat
 project PostgreSQL if configured, then runs Uvicorn (API) and Vite (UI) on `127.0.0.1`. Open
 http://127.0.0.1:5173. Press Ctrl+C to stop both.
 
-Demo accounts: `demo.nurse` and `demo.management`. The local demonstration password is in the root
-`README.md`. Use fictional data only and keep the demo off public networks.
+Demo accounts: `demo.nurse` and `demo.management`. No password ships with the code. Setup generates one
+and saves it in `.opd\demo-credentials.txt`, or uses `OPD_DEMO_PASSWORD` from `.env`. The demo
+sign-in buttons use it automatically. Reset it with
+`..\.venv\Scripts\python.exe -m backend.app.demo.seed --reset-demo-password`. Use fictional data only
+and keep the demo off public networks.
 
 ## 2. Database choice
 
@@ -114,7 +117,7 @@ columns. Back up first if they hold data you need.
 |---|---|
 | "Run setup.bat first." | `..\.venv` is missing. Run `setup.bat` |
 | "Port 8000 is in use" | Stop the other process or set `OPD_API_PORT` in `.env` |
-| "Expected the finalized Original Logistic Regression artifact" | `h1.joblib` is missing or altered. Restore it from `h1-incumbent-afd3e9803936.joblib` or a verified copy |
+| "Expected the finalized Original Logistic Regression artifact" | `h1.joblib` is altered. Delete it and run `prepare_model.bat`, which rebuilds it and verifies the fingerprint |
 | Voice option says "Unavailable" | Run `setup_intake.bat` and check its last lines |
 | First recording takes about 6 s longer | Model loading. Keep `OPD_AI_WARMUP=1` |
 | "The AI assistant is busy" | Three requests are already waiting. Wait or type the details |

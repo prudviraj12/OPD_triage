@@ -4,6 +4,7 @@ MOCKED tests replace the transcriber to check API behaviour (consent, limits, fa
 fallback, concurrency). REAL tests (marker ``real_ai``) run faster-whisper on synthetic
 speech fixtures in tests/fixtures/audio (see scripts/testing/make_voice_fixtures.py).
 """
+import importlib.util
 import io
 import threading
 import time
@@ -18,6 +19,9 @@ from backend.app.services.speech import audio_processor, language_detector
 from backend.app.services.speech.transcriber import SpeechUnavailable, Transcriber
 
 AUDIO = Path(__file__).resolve().parents[1] / "fixtures" / "audio"
+# Decoding uploaded audio needs PyAV, part of the optional intake packages (setup_intake.bat).
+needs_decoder = pytest.mark.skipif(importlib.util.find_spec("av") is None,
+                                   reason="optional intake packages not installed (setup_intake.bat)")
 
 
 def wav(samples: np.ndarray) -> bytes:
@@ -67,6 +71,7 @@ def test_consent_is_required_before_processing(app, client):
     assert response.status_code == 422 and "consent" in response.json()["message"].lower()
 
 
+@needs_decoder
 def test_transcript_returns_structured_proposals(app, client):
     app.state.transcriber = FakeTranscriber()
     body = post_audio(client, tone()).json()
@@ -75,6 +80,7 @@ def test_transcript_returns_structured_proposals(app, client):
     assert all(row["status"] == "new" for row in fields.values())
 
 
+@needs_decoder
 def test_form_snapshot_turns_differences_into_conflicts(app, client):
     """Values already in the form are never overwritten: a different value is a conflict."""
     app.state.transcriber = FakeTranscriber()
@@ -96,12 +102,14 @@ def test_unsupported_and_oversized_audio_rejected(app, client):
     assert post_audio(client, huge).status_code == 413
 
 
+@needs_decoder
 def test_too_short_recording_rejected(app, client):
     app.state.transcriber = FakeTranscriber()
     response = post_audio(client, tone(0.1))
     assert response.status_code == 422 and "too short" in response.json()["message"]
 
 
+@needs_decoder
 def test_speech_service_failure_falls_back_to_manual(app, client):
     app.state.transcriber = FakeTranscriber(fail=SpeechUnavailable("The local speech model could not be loaded."))
     response = post_audio(client, tone())
@@ -119,6 +127,7 @@ def test_observer_and_anonymous_cannot_use_staff_voice(app):
         assert post_audio(observer, tone()).status_code == 403
 
 
+@needs_decoder
 def test_patient_voice_needs_session_and_returns_transcript_only(app):
     app.state.transcriber = FakeTranscriber()
     with TestClient(app) as patient:
@@ -143,6 +152,7 @@ def test_emergency_request_not_blocked_by_running_transcription(app, client):
     assert elapsed < 1.0, f"emergency request waited {elapsed:.2f}s behind inference"
 
 
+@needs_decoder
 def test_ai_queue_overflow_returns_busy(app, client):
     from backend.app.core import ai_runtime
     app.state.transcriber = FakeTranscriber(delay=1.5)

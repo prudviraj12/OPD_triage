@@ -2,7 +2,8 @@
 
 Audience: the team presenting to judges. All data is fictional. Start with `start.bat`, open
 http://127.0.0.1:5173 in Chrome and sign in as the demo nurse. Open a second window at
-http://127.0.0.1:5173/patient. The password is in the root `README.md`.
+http://127.0.0.1:5173/patient. Use **Sign in as demo nurse**. The locally generated password is in
+`.opd\demo-credentials.txt` (see "Demo accounts" in the root `README.md`).
 
 ## Part 1. Core triage (about four minutes)
 

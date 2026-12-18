@@ -1,3 +1,5 @@
+import os
+import secrets
 from types import SimpleNamespace
 
 import numpy as np
@@ -5,11 +7,15 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.core.config import Settings
+from backend.app.core.security import PASSWORDS
 from backend.app.database import Base
-from backend.app.demo.seed import DEMO_PASSWORD, DEMO_USER, seed_catalog
+from backend.app.demo.seed import DEMO_USER, seed_catalog
 from backend.app.main import create_app
 from backend.app.models import User
-from backend.app.core.security import PASSWORDS
+
+# Random for every test session; no password is stored in the repository.
+# Kept in the environment so every import of this module (conftest and tests.conftest) agrees.
+DEMO_PASSWORD = os.environ.setdefault("OPD_TEST_DEMO_PASSWORD", secrets.token_urlsafe(16))
 
 
 def login(client, username=DEMO_USER):

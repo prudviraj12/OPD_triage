@@ -4,6 +4,10 @@ import pytest
 from fastapi.testclient import TestClient
 
 from backend.app.services.ocr.document_reader import DocumentReader
+
+# The synthetic documents are rendered with Pillow, part of the optional intake packages
+# (setup_intake.bat). Without them the module is skipped instead of failing collection.
+pytest.importorskip("PIL", reason="optional intake packages not installed (setup_intake.bat)")
 from tests.fixtures import documents
 
 READER = DocumentReader()

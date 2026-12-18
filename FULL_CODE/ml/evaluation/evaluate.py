@@ -20,7 +20,7 @@ def evaluate_original():
     # Read the saved historical fit directly. The experiment cache trains on a miss.
     checkpoint = HYBRID_DIR / "heads27.joblib"
     if not checkpoint.is_file():
-        raise SystemExit(f"Restore the historical LR checkpoint at {checkpoint}.")
+        raise SystemExit(f"Historical LR checkpoint missing at {checkpoint}. Run prepare_model.bat first.")
     fit_hash, model, _ = joblib.load(checkpoint)
     require(fit_hash == joblib.hash(fit), "Historical LR training frame mismatch")
     model.emergency_threshold, model.flag_threshold = 0.12, 0.40

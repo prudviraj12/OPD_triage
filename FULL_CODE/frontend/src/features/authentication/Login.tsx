@@ -17,7 +17,10 @@ const loginSchema = z.object({
   password: z.string().min(1, 'Enter your password.').max(128),
 })
 type Credentials = z.infer<typeof loginSchema>
-const demo = { username: 'demo.nurse', password: 'TriageDemo!26' }
+// The local demo password is generated at setup (or set as OPD_DEMO_PASSWORD) and handed to the
+// dev server by start.bat. No password is stored in the source; without one the demo buttons are hidden.
+const demoPassword = import.meta.env.VITE_OPD_DEMO_PASSWORD as string | undefined
+const demo = { username: 'demo.nurse', password: demoPassword ?? '' }
 
 export function LoginPage({ error }: { error?: unknown }) {
   const t = useText()
@@ -66,10 +69,10 @@ export function LoginPage({ error }: { error?: unknown }) {
             </label>
             <button className="button primary login-submit" disabled={login.isPending}>{login.isPending ? 'Signing in…' : t('Sign in')}<ArrowRight size={17} /></button>
           </form>
-          <div className="demo-login">
+          {demoPassword && <div className="demo-login">
             <div className="demo-login-title"><ShieldCheck size={18} /><strong>{t("Demonstration account")}</strong></div>
             <button className="button secondary small" type="button" disabled={login.isPending} onClick={() => { reset(account); login.mutate(account) }}>{management ? t('Sign in as demo manager') : t('Sign in as demo nurse')}</button>
-          </div>
+          </div>}
         </div>
       </section>
     </div>

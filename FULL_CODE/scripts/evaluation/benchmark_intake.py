@@ -68,8 +68,8 @@ def summary(values: list[float]) -> dict:
 
 
 def speech(device: str | None, repeats: int) -> dict:
-    from backend.app.services.speech.transcriber import Transcriber
     from backend.app.services.intake import assistant, entity_extractor
+    from backend.app.services.speech.transcriber import Transcriber
     before = rss_mb()
     transcriber = Transcriber(device=device)
     started = time.perf_counter()
@@ -162,13 +162,17 @@ def extraction() -> dict:
 
 
 def emergency(repeats: int) -> dict:
+    import secrets
+
     from fastapi.testclient import TestClient
+
     from backend.app.core.config import Settings
     from backend.app.database import Base
-    from backend.app.demo.seed import DEMO_PASSWORD, DEMO_USER, seed_catalog
+    from backend.app.demo.seed import DEMO_USER, seed_catalog
+    DEMO_PASSWORD = secrets.token_urlsafe(16)  # benchmark-only account in a temporary database
+    from backend.app.core.security import PASSWORDS
     from backend.app.main import create_app
     from backend.app.models import User
-    from backend.app.core.security import PASSWORDS
     with tempfile.TemporaryDirectory(dir=WORK) as folder:
         settings = replace(Settings.from_env(), database_url=f"sqlite:///{Path(folder, 'bench.sqlite3').as_posix()}",
                            ai_warmup=False)

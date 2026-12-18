@@ -1,6 +1,6 @@
 from fastapi.testclient import TestClient
 
-from backend.app.demo.seed import DEMO_PASSWORD
+from tests.conftest import DEMO_PASSWORD
 from backend.app.models import User
 from backend.app.core.security import PASSWORDS
 

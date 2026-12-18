@@ -1,6 +1,7 @@
 """Run Playwright against isolated, explicitly managed local services on Windows."""
 
 import os
+import secrets
 import shutil
 import subprocess
 import sys
@@ -31,13 +32,16 @@ def main():
     if not node:
         raise SystemExit("Install Node.js before running browser tests.")
     WORK.mkdir(exist_ok=True)
-    with TemporaryDirectory(dir=WORK) as directory:
+    password = secrets.token_urlsafe(16)  # fresh demo password for this run only
+    # Windows can release the SQLite file a moment after the server stops; do not fail a passing run on that.
+    with TemporaryDirectory(dir=WORK, ignore_cleanup_errors=True) as directory:
         env = {
             **os.environ,
             "DATABASE_URL": "sqlite:///"
             + (Path(directory) / "browser.sqlite3").as_posix(),
             "OPD_DEMO_ENABLED": "1",
-            "OPD_DEMO_PASSWORD": "TriageDemo!26",
+            "OPD_DEMO_PASSWORD": password,
+            "VITE_OPD_DEMO_PASSWORD": password,
             "OPD_NLP_PATH": "",
             "OPD_PROJECT_PG_BIN": "",
             "OPD_API_PORT": "8001",

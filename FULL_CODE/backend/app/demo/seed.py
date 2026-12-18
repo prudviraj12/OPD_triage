@@ -1,18 +1,15 @@
 import argparse
 import os
+import secrets
 from datetime import timedelta
 
 from sqlalchemy import func, select
 
-from backend.app.core.config import Settings
-from ..main import create_app
-from ..models import AuditLog, Department, EmergencyAlert, NurseDecision, User, Visit, utcnow
-from backend.app.core.security import PASSWORDS
 from backend.app.api.routes.patient import ACTOR
-from ..schemas import IntakeInput, Registration
+from backend.app.core.config import WORK, Settings
+from backend.app.core.security import PASSWORDS
 from backend.app.services.assessments.assessment import assess
 from backend.app.services.assessments.catalog import DEPARTMENTS
-from backend.app.services.reporting.reporting import local_day_start
 from backend.app.services.patients.visits import (
     audit,
     create_visit,
@@ -22,10 +19,45 @@ from backend.app.services.patients.visits import (
     register_patient,
     store_assessment,
 )
+from backend.app.services.reporting.reporting import local_day_start
+
+from ..main import create_app
+from ..models import (
+    AuditLog,
+    Department,
+    EmergencyAlert,
+    NurseDecision,
+    User,
+    Visit,
+    utcnow,
+)
+from ..schemas import IntakeInput, Registration
 from .cases import CASES, VITALS
 
 DEMO_USER = "demo.nurse"
-DEMO_PASSWORD = "TriageDemo!26"
+DEMO_ACCOUNTS = (DEMO_USER, "demo.management")
+# The demo password is never stored in the source. It comes from OPD_DEMO_PASSWORD (project-root .env)
+# or is generated once per machine and kept in the git-ignored .opd folder.
+CREDENTIALS = WORK / "demo-credentials.txt"
+
+
+def demo_password(new: bool = False) -> str:
+    configured = os.getenv("OPD_DEMO_PASSWORD", "").strip()
+    if configured:
+        return configured
+    if not new and CREDENTIALS.is_file():
+        for line in CREDENTIALS.read_text(encoding="utf-8").splitlines():
+            if line.startswith("password: "):
+                return line.removeprefix("password: ").strip()
+    password = secrets.token_urlsafe(12)
+    CREDENTIALS.parent.mkdir(parents=True, exist_ok=True)
+    CREDENTIALS.write_text(
+        "Local fictional demo accounts. Do not share or commit this file.\n"
+        f"accounts: {', '.join(DEMO_ACCOUNTS)}\npassword: {password}\n",
+        encoding="utf-8",
+    )
+    print(f"Generated a local demo password. It is saved in {CREDENTIALS}")
+    return password
 
 REGULAR = [
     ("Ishaan Verma", "Shortness of breath and cough.", 64, 2, "Emergency/Casualty"),
@@ -55,11 +87,11 @@ def seed_catalog(db, emergency_department: str):
 def seed_demo(db, state):
     if not db.scalar(select(User.id).where(User.username == "demo.management")):
         db.add(User(username="demo.management", display_name="Demo Management", role="management",
-                    password_hash=PASSWORDS.hash(os.getenv("OPD_DEMO_PASSWORD", DEMO_PASSWORD))))
+                    password_hash=PASSWORDS.hash(demo_password())))
     nurse = db.scalar(select(User).where(User.username == DEMO_USER))
     if nurse is None:
         nurse = User(username=DEMO_USER, display_name="Demo Nurse", role="nurse",
-                     password_hash=PASSWORDS.hash(os.getenv("OPD_DEMO_PASSWORD", DEMO_PASSWORD)))
+                     password_hash=PASSWORDS.hash(demo_password()))
         db.add(nurse)
         db.flush()
     if db.scalar(select(func.count(Visit.id))):
@@ -125,6 +157,8 @@ def seed_demo(db, state):
 def main():
     parser = argparse.ArgumentParser(description="Seed the local department directory and fictional demonstration workspace.")
     parser.add_argument("--catalog-only", action="store_true")
+    parser.add_argument("--reset-demo-password", action="store_true",
+                        help="Set a new password for the demo accounts (OPD_DEMO_PASSWORD or a newly generated one)")
     args = parser.parse_args()
     settings = Settings.from_env()
     state = create_app(settings).state
@@ -132,6 +166,11 @@ def main():
         seed_catalog(db, state.rules.emergency_department)
         if settings.demo_enabled and not args.catalog_only:
             seed_demo(db, state)
+        if args.reset_demo_password:
+            password_hash = PASSWORDS.hash(demo_password(new=True))
+            for user in db.scalars(select(User).where(User.username.in_(DEMO_ACCOUNTS))):
+                user.password_hash = password_hash
+            print("Demo account password reset.")
         db.commit()
     state.engine.dispose()
     print(f"Workspace seed complete. Active database: {state.engine.dialect.name}.")
