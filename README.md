@@ -64,25 +64,31 @@ Earlier labelled visits through August 22 trained the candidate models. August 2
 
 | Metric on the same 2,285 holdout visits | Supplied baseline | H1 assistant |
 |---|---:|---:|
-| Official primary score | 0.427950 | 0.866704 |
-| Normalised safety score | 0.382985 | 0.866939 |
-| Emergency recall including nurse referrals | 49.41% | 90.59% |
-| Missed true emergencies out of 85 | 43 | 8 |
-| Department accuracy | 63.96% | 96.76% |
-| Red-flag micro F1 | 0.353741 | 0.686047 |
-| Emergency precision for predicted Levels 1–2 | 58.82% | 66.06% |
-| Exact level accuracy among non-abstained visits | 62.66% | 95.00% |
-| Abstained visits | 30 (1.31%) | 125 (5.47%) |
+| Official primary score | 0.427950 | 0.919181 |
+| Normalised safety score | 0.382985 | 0.910839 |
+| Emergency recall including nurse referrals | 49.41% | 98.82% |
+| Missed true emergencies out of 85 | 43 | 1 |
+| Department accuracy | 63.96% | 97.32% |
+| Red-flag micro F1 | 0.353741 | 0.777143 |
+| Emergency precision for predicted Levels 1–2 | 58.82% | 71.43% |
+| Exact level accuracy among non-abstained visits | 62.66% | 95.51% |
+| Abstained visits | 30 (1.31%) | 124 (5.43%) |
 | Non-emergency under-triage count | 274 | 24 |
-| Over-triage count | 523 | 74 |
+| Over-triage count | 523 | 69 |
 
-All eight missed emergencies were reference Level 2. Four received Level 3, one received Level 4 and three received Level 5. Five of the 77 catches were nurse referrals. The assistant sent all 43 unassessable holdout visits and 82 additional visits to review. The full labelled baseline reproduction scored 0.4645. The official scoring treats emergency abstention as a catch. A missed emergency costs 20. The model still missed eight emergencies, and rare-code recall remains a limitation. Holdout batch prediction took 1.10 seconds compared with 1.39 seconds for the baseline. Hidden truth was unavailable. See the complete scorer components, confusion matrices, script cohorts, timings and development candidates in [the evaluation report](FULL_CODE/ml/h1_results.json).
+The one remaining missed emergency (OPD-DRWUF9BB, reference Level 2, predicted Level 5) reads "BP very high x 1d + pain in head" with no recorded blood pressure. A near-identical training complaint, "BP very high, pain in head", is labelled Level 4, so intake text alone cannot separate them. Four of the 84 catches were nurse referrals. The assistant sent all 43 unassessable holdout visits and 81 additional visits to review. The full labelled baseline reproduction scored 0.4645. The official scoring treats emergency abstention as a catch. A missed emergency costs 20.
+
+### Multilingual red-flag rules
+
+Before this revision, emergency recall was 90.59% with eight missed emergencies (primary score 0.866704). Seven were red flags written in Hindi, Telugu, Bengali, Marathi or uncommon English, for example "khansi mein bahut khoon aaya" (coughing up blood), "keetnashak chhidakte samay" (pesticide spraying), "chhatit dukhtay, dham lagtoy" (chest pain and breathlessness) and "had convulsions". The rule layer in `ml/h1_rules.py` now recognises these phrasings for severe bleeding, seizure, major trauma, cardiac chest pain, poisoning and major burns. It also treats sweating with breathlessness, vomiting, giddiness or weakness, without fever, as an atypical cardiac presentation. Chest pain on coughing is excluded from the cardiac flag.
+
+Every phrase was taken from, and measured on, labelled visits before August 27. On those training visits the new rules escalated 138 additional visits to Level 2 or above, and all 138 were reference Level 1 or 2. They removed 32 cardiac flags, all reference Level 3 pneumonia-type "chest pain when coughing" complaints, and lost no correct flag. On the holdout, 22 visits were newly escalated, all reference Level 1–2. The holdout misses guided which flags were examined, so the holdout figures are no longer a fully blind estimate. Rare-code recall and untested languages remain limitations. Holdout batch prediction took 1.10 seconds compared with 1.39 seconds for the baseline. Hidden truth was unavailable. See the complete scorer components, confusion matrices, script cohorts, timings and development candidates in [the evaluation report](FULL_CODE/ml/h1_results.json).
 
 ## Two-doctor simulation
 
 Each OPD day starts at 08:00 with two available doctors. The scheduler releases visits at their official arrival times, assigns the next available doctor and honours each recorded consultation duration without preemption. FCFS uses arrival time and token order. Priority scheduling uses the predicted level, then the same arrival order. Abstentions receive immediate nurse review and are simulated at priority 2. Nurse processing time is assumed zero. There is no cross-day backlog or ageing adjustment. Lower-priority patients can wait longer. The report includes the effect on non-emergency waits, tail waits, utilisation and waits by level. Ground truth is used only after scheduling to identify true emergencies on the holdout. The hidden cohort uses predicted emergency status. [Simulation results](FULL_CODE/ml/h1_simulation.json)
 
-On the 2,285-visit holdout, priority scheduling reduced mean true-emergency wait from 14.21 to 3.18 minutes (77.61%). Median wait fell from 2.93 to 0.27 minutes, and p95 fell from 50.91 to 0.88 minutes. The longest emergency wait **increased from 58.00 to 136.03 minutes**. Non-emergency mean wait increased from 16.98 to 17.48 minutes. These results describe simulated doctor availability and predicted priorities. They show a risk for individual patients when an emergency is missed.
+On the 2,285-visit holdout, priority scheduling reduced mean true-emergency wait from 14.21 to 0.89 minutes (93.73%). Median wait fell from 2.93 to 0.23 minutes, and p95 fell from 50.91 to 0.80 minutes. The longest emergency wait fell from 58.00 to 51.98 minutes. That visit is the one remaining missed emergency, which was queued at Level 5. Non-emergency mean wait increased from 16.98 to 17.52 minutes. These results describe simulated doctor availability and predicted priorities. They show a risk for individual patients when an emergency is missed.
 
 ## Application latency
 

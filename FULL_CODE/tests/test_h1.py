@@ -107,6 +107,46 @@ def test_critical_precedence_and_multilabel():
     )
 
 
+@pytest.mark.parametrize(
+    "age,conditions,complaint,flag",
+    [
+        (84, "BP", "humkko khansi mein bahut khoon aaya, katori bhar", "RF_SEVERE_BLEEDING"),
+        (53, "NA", "MY DAUGHTER HAD CONVULSIONS SUNCE MORNING", "RF_SEIZURE"),
+        (34, "", "3 घंटे पहले तेज़ गाड़ी ने टक्कर मारी कई जगह चोट", "RF_TRAUMA_MAJOR"),
+        (
+            68,
+            "DM",
+            "naaku neerasam ga undi, chematalu padutunnayi inka aayasam ga undi",
+            "RF_CHEST_PAIN_CARDIAC",
+        ),
+        (42, "N/A", "khet mein keetnasshak chhidakte samay, jee machal raha hai", "RF_POISONING"),
+        (26, "asthma", "2 ghonta aage onek pure gecheh", "RF_BURNS_MAJOR"),
+        (38, "", "saheb chhatit dukhtay, dham lagtoy", "RF_CHEST_PAIN_CARDIAC"),
+    ],
+)
+def test_multilingual_red_flags_force_emergency(age, conditions, complaint, flag):
+    row = dict(age_years=age, known_conditions=conditions, chief_complaint=complaint)
+    result = decide([row], lambda: pytest.fail("Red flag path used the model"))[0]
+    assert flag in result["red_flags"]
+    assert result["priority"] <= 2 and result["department"] == "Emergency/Casualty"
+
+
+@pytest.mark.parametrize(
+    "complaint,flag",
+    [
+        ("bukhar hai, khaansi aane par chhati mein dard", "RF_CHEST_PAIN_CARDIAC"),
+        ("खाँसने पर सीने में दर्द, बुखार है", "RF_CHEST_PAIN_CARDIAC"),
+        ("bahut dinon se khaansi, balgam mein khoon ki lakeer", "RF_SEVERE_BLEEDING"),
+        ("fisal kar gir gaye, haddi toot gayi lagti hai", "RF_TRAUMA_MAJOR"),
+        ("fever with chills and sweating, vomiting", "RF_CHEST_PAIN_CARDIAC"),
+        ("history of convulsions years ago, needs refill", "RF_SEIZURE"),
+    ],
+)
+def test_multilingual_red_flags_keep_benign_lookalikes(complaint, flag):
+    row = dict(age_years=40, chief_complaint=complaint)
+    assert flag not in {e["id"] for e in rules(row, clean(row))}
+
+
 def test_official_integrity_and_code_coverage():
     totals = prepare()
     assert (totals["train"], totals["test"], totals["arrivals"]) == (21455, 8872, 30327)
