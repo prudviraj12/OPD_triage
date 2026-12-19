@@ -66,6 +66,10 @@ def test_receipt_only_confirms_the_returned_reference(app, client, monkeypatch):
     first, _ = patient_help(app)
     second, result = patient_help(app)
     reference = result.json()["request"]["reference"]
+    # Two requests can share a clock tick. The newest ID must win the tie.
+    with app.state.session_factory.begin() as db:
+        older, newer = db.query(EmergencyRequest).order_by(EmergencyRequest.id).all()
+        newer.created_at = older.created_at
     feed = client.get("/api/emergency/requests?limit=1").json()
     assert [row["reference"] for row in feed["items"]] == [reference]
     assert client.post(f"/api/emergency/requests/{reference}/received").status_code == 204

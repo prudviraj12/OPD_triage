@@ -110,3 +110,33 @@ def test_pdf_text_layer_and_scanned_pdf(app, client):
     assert {item["field"] for item in digital["analysis"]["historical"]} == {"vitals.spo2"}
     scanned = scan(client, documents.scanned_pdf(), name="scan.pdf").json()
     assert scanned["pages"][0]["method"] == "ocr" and "Amlodipine" in scanned["text"]
+
+
+@needs_ocr
+@pytest.mark.real_ai
+@pytest.mark.parametrize("extension", ["jpg", "jpeg"])
+def test_report_photo(client, extension):
+    report = documents.render(["FICTIONAL MEDICAL REPORT", "Patient Name: Test Case   Age: 42",
+                               "Date: 12/03/2025", "BP 150/96 mmHg   Pulse 88", "Allergies: Penicillin"])
+    response = scan(client, documents.encode(report, "JPEG"), name="report." + extension)
+    assert response.status_code == 200
+    body = response.json()
+    assert "Penicillin" in body["text"] and fields(body)["allergies"]["needs_review"]
+    assert not any(field.startswith("vitals.") for field in fields(body))
+    assert any(row["field"] == "vitals.systolic" for row in body["analysis"]["historical"])
+
+
+def test_missing_executable(monkeypatch, client):
+    monkeypatch.setenv("OPD_TESSERACT_CMD", "missing-demo-tesseract.exe")
+    assert not client.get("/api/intake/capabilities").json()["ocr"]["available"]
+    assert scan(client, documents.prescription_png()).status_code == 503
+
+
+@needs_ocr
+def test_large_pdf_rejected_before_rasterising(client):
+    import pymupdf
+    with pymupdf.open() as pdf:
+        pdf.new_page(width=8000, height=8000)
+        result = scan(client, pdf.tobytes(), name="large.pdf")
+    assert result.status_code == 422
+    assert "too large" in result.json()["message"]

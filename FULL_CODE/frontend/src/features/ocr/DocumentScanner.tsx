@@ -21,11 +21,14 @@ export function DocumentScanner({ capability, onScanned, context }: {
   useEffect(() => { if (result) onScanned(result) }, [result]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (capability && !capability.available) {
-    return <p className="message warning" role="status">{t("Scan unavailable. Type the details.")}</p>
+    return <p className="message warning" role="status">{t("Scan unavailable. Type the details.")} {capability.reason} Run setup_intake.bat and restart.</p>
   }
   return <div className="document-scanner">
     <label className="check-line consent">
-      <input type="checkbox" checked={consent} onChange={event => setConsent(event.target.checked)} />
+      <input type="checkbox" checked={consent} onChange={event => {
+        setConsent(event.target.checked)
+        if (!event.target.checked) { setCamera(false); scanner.clear() }
+      }} />
       {t("The patient agrees to the document being scanned. It is read in memory and not stored.")}
     </label>
     {!scanner.file && !camera && <div className="inline-actions">
@@ -46,7 +49,7 @@ export function DocumentScanner({ capability, onScanned, context }: {
             {(capability?.languages ?? [{ code: 'eng', label: 'English' }]).map(option => <option key={option.code} value={option.code}>{option.label}</option>)}
           </select>
         </label>
-        <button type="button" className="button primary" disabled={scanner.scan.isPending} onClick={() => scanner.scan.mutate({ language })}>
+        <button type="button" className="button primary" disabled={!consent || scanner.scan.isPending} onClick={() => scanner.scan.mutate({ language })}>
           {scanner.scan.isPending ? <LoaderCircle size={17} className="spin" /> : <ScanText size={17} />}
           {scanner.scan.isPending ? 'Reading document…' : result ? 'Scan again' : t('Read document')}</button>
         <button type="button" className="button secondary" onClick={scanner.clear}><Trash2 size={16} />{t("Remove")}</button>

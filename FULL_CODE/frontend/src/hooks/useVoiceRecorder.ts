@@ -8,7 +8,7 @@ const TYPES = ['audio/webm;codecs=opus', 'audio/ogg;codecs=opus', 'audio/webm', 
 export function voiceSupport(): { supported: boolean; reason?: string } {
   if (typeof window === 'undefined') return { supported: false, reason: 'Voice input is unavailable.' }
   if (!window.isSecureContext) {
-    return { supported: false, reason: 'Voice unavailable. Type the details instead.' }
+    return { supported: false, reason: 'Open this page over HTTPS or on localhost to use the microphone. Type the details if recording is unavailable.' }
   }
   if (!navigator.mediaDevices?.getUserMedia || typeof window.MediaRecorder === 'undefined') {
     return { supported: false, reason: 'This browser does not support voice recording. Type the details instead.' }
@@ -60,14 +60,26 @@ export function useVoiceRecorder() {
     setState('requesting')
     try {
       const media = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true, channelCount: 1 } })
+      if (cancelled.current) { media.getTracks().forEach(track => track.stop()); return }
       stream.current = media
       const mimeType = TYPES.find(type => MediaRecorder.isTypeSupported(type))
       const instance = new MediaRecorder(media, mimeType ? { mimeType } : undefined)
       recorder.current = instance
+      instance.onerror = () => {
+        cancelled.current = true
+        release()
+        setError('Recording failed. Check microphone permissions or type the details.')
+        setState('error')
+      }
       instance.ondataavailable = event => { if (event.data.size) chunks.current.push(event.data) }
       instance.onstop = () => {
         release()
         if (cancelled.current) { setState('idle'); return }
+        if (!chunks.current.length) {
+          setError('No audio was captured. Try again or type the details.')
+          setState('error')
+          return
+        }
         setBlob(new Blob(chunks.current, { type: instance.mimeType || 'audio/webm' }))
         setState('stopped')
       }

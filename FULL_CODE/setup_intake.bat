@@ -9,11 +9,9 @@ if not exist "..\.venv\Scripts\python.exe" (
 )
 "..\.venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt || exit /b 1
 "..\.venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements\intake.txt || exit /b 1
-where tesseract >nul 2>nul
-if errorlevel 1 if not exist "C:\Program Files\Tesseract-OCR\tesseract.exe" (
-    echo Tesseract OCR not found. Installing with winget ^(you may be asked to approve^)...
-    winget install -e --id UB-Mannheim.TesseractOCR --accept-package-agreements --accept-source-agreements
+where nvidia-smi >nul 2>nul
+if not errorlevel 1 if /i not "%OPD_WHISPER_DEVICE%"=="cpu" (
+    "..\.venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements\intake_cuda.txt || echo CUDA libraries unavailable. Use OPD_WHISPER_DEVICE=cpu if needed.
 )
 "..\.venv\Scripts\python.exe" -m scripts.setup.setup_intake || exit /b 1
-"..\.venv\Scripts\python.exe" -m scripts.setup.bootstrap || exit /b 1
-echo Smart intake setup finished. Start the app with start.bat.
+echo Smart intake setup finished. Restart the app with start.bat.

@@ -44,7 +44,7 @@ def main():
             "VITE_OPD_DEMO_PASSWORD": password,
             "OPD_NLP_PATH": "",
             "OPD_PROJECT_PG_BIN": "",
-            "OPD_API_PORT": "8001",
+            "OPD_TUNNEL_ORIGIN": "", "OPD_API_PORT": "8001",
             "OPD_FRONTEND_PORT": "5174",
             "OPD_E2E_EXTERNAL_URL": "http://127.0.0.1:5174",
         }

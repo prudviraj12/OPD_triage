@@ -26,8 +26,9 @@ async def scan(request: Request, db: Db, nurse: Nurse, document: UploadFile = Fi
         result = await run_ai(request.app.state.documents.read, data, language)
     except (DocumentError, ImageError) as error:
         raise HTTPException(422, str(error)) from None
-    except RuntimeError as error:
-        raise HTTPException(503, f"Document scanning is unavailable: {error} Continue with manual entry.") from None
+    except (RuntimeError, ImportError, OSError):
+        raise HTTPException(503, "Document scanning failed. Check Tesseract and run setup_intake.bat. "
+                                 "Continue with manual entry.") from None
     finally:
         del data
     spans, position = [], 0

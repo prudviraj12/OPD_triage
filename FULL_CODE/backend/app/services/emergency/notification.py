@@ -42,7 +42,7 @@ def staff_feed(db: Session, include_resolved: bool = False, limit: int = 50) -> 
     if not include_resolved:
         statement = statement.where(EmergencyRequest.resolved_at.is_(None))
     rows = db.scalars(statement.order_by(
-        EmergencyRequest.acknowledged_at.is_not(None), EmergencyRequest.created_at.desc(),
+        EmergencyRequest.acknowledged_at.is_not(None), EmergencyRequest.created_at.desc(), EmergencyRequest.id.desc(),
     ).limit(limit)).all()
     open_count = sum(1 for row in rows if row.acknowledged_at is None and row.resolved_at is None)
     return {"items": [request_data(db, row, now) for row in rows], "unacknowledged": open_count}

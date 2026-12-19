@@ -34,6 +34,8 @@ class Settings:
         load_dotenv(PROJECT / ".env")
         WORK.mkdir(exist_ok=True)
         nlp_path = os.getenv("OPD_NLP_PATH")
+        if nlp_path and Path(nlp_path).parts[:1] == (".opd",):
+            nlp_path = PROJECT / nlp_path
         frontend_port = os.getenv("OPD_FRONTEND_PORT", "5173")
         api_port = os.getenv("OPD_API_PORT", "8000")
         local_origins = ",".join(

@@ -12,6 +12,7 @@ import math
 import os
 import threading
 import time
+from pathlib import Path
 
 from . import audio_processor, language_detector
 from backend.app.core.ai_runtime import installed, register_cuda_dlls
@@ -35,14 +36,40 @@ class Transcriber:
         self.error: str | None = None
         self.lock = threading.Lock()
 
+    @staticmethod
+    def _dependencies() -> bool:
+        return all(installed(name) for name in ("faster_whisper", "av", "ctranslate2", "onnxruntime"))
+
     def status(self) -> dict:
-        available = installed("faster_whisper")
+        available = self._dependencies()
         return {
             "available": available and self.error is None,
             "loaded": self.model is not None,
             "model": self.model_name, "device": self.device, "compute_type": self.compute_type,
-            "reason": None if available and self.error is None else (self.error or "faster-whisper is not installed."),
+            "reason": None if available and self.error is None else (self.error or "Speech dependencies missing. Run setup_intake.bat."),
         }
+
+    def local_model(self, *, download: bool = False) -> Path:
+        """Only the installer may fetch files. Require the tokenizer to avoid a network fallback."""
+        register_cuda_dlls()
+        from faster_whisper.utils import download_model
+        path = Path(self.model_name).expanduser()
+        required = ("config.json", "model.bin", "tokenizer.json")
+
+        def complete(folder):
+            return all((folder / name).is_file() and (folder / name).stat().st_size for name in required)
+
+        if not path.is_dir():
+            try:
+                path = Path(download_model(self.model_name, local_files_only=True))
+            except OSError:
+                if not download:
+                    raise
+            if download and not complete(path):
+                path = Path(download_model(self.model_name))
+        if not complete(path):
+            raise OSError("Incomplete speech model. Check OPD_WHISPER_MODEL and run setup_intake.bat.")
+        return path
 
     def _load(self):
         if self.model is not None:
@@ -50,11 +77,16 @@ class Transcriber:
         with self.lock:
             if self.model is not None:
                 return self.model
-            if not installed("faster_whisper"):
-                self.error = "faster-whisper is not installed."
+            if not self._dependencies():
+                self.error = "Speech dependencies missing. Run setup_intake.bat."
                 raise SpeechUnavailable(self.error)
             register_cuda_dlls()
-            from faster_whisper import WhisperModel
+            try:
+                from faster_whisper import WhisperModel
+                path = self.local_model()
+            except (ImportError, OSError, RuntimeError, ValueError) as error:
+                self.error = "Speech model or libraries missing. Check OPD_WHISPER_MODEL and run setup_intake.bat."
+                raise SpeechUnavailable(self.error) from error
             attempts = []
             if self.requested_device in ("auto", "cuda"):
                 attempts.append(("cuda", "int8_float16"))
@@ -63,7 +95,7 @@ class Transcriber:
             started = time.perf_counter()
             for device, compute in attempts:
                 try:
-                    model = WhisperModel(self.model_name, device=device, compute_type=compute,
+                    model = WhisperModel(str(path), device=device, compute_type=compute,
                                          cpu_threads=min(4, os.cpu_count() or 4), local_files_only=True)
                     self.model, self.device, self.compute_type = model, device, compute
                     self.load_seconds = round(time.perf_counter() - started, 2)
@@ -72,7 +104,8 @@ class Transcriber:
                     return model
                 except Exception as error:  # CUDA DLLs missing, out of memory, model not cached...
                     logger.warning("Speech model could not load on %s: %s", device, type(error).__name__)
-            self.error = "The local speech model could not be loaded. Run setup_intake.bat."
+            self.error = "Speech model failed to load. Try OPD_WHISPER_DEVICE=cpu and run setup_intake.bat."
+            logger.warning(self.error)
             raise SpeechUnavailable(self.error)
 
     def warmup(self):
@@ -83,6 +116,8 @@ class Transcriber:
 
     def transcribe(self, data: bytes, selected_language: str = "auto") -> dict:
         started = time.perf_counter()
+        if not installed("av"):
+            raise SpeechUnavailable("Audio decoder missing. Run setup_intake.bat.")
         audio = audio_processor.decode(data)
         signal = audio_processor.quality(audio.samples)
         base = {"duration_seconds": round(audio.seconds, 2), "quality": signal, "model": self.model_name}
@@ -90,6 +125,17 @@ class Transcriber:
             return {**base, "text": "", "segments": [], "language": None, "no_speech": True,
                     "latency_ms": round((time.perf_counter() - started) * 1000), "device": self.device}
         model = self._load()
+        try:
+            return self._recognise(model, audio, selected_language, signal, base, started)
+        except (RuntimeError, ImportError, OSError) as error:
+            if self.device == "cuda" and self.requested_device == "auto":
+                logger.warning("GPU inference failed. Retrying on CPU.")
+                self.model = None
+                self.requested_device = "cpu"
+                return self.transcribe(data, selected_language)
+            raise SpeechUnavailable("Speech inference failed. Check OPD_WHISPER_DEVICE and run setup_intake.bat.") from error
+
+    def _recognise(self, model, audio, selected_language, signal, base, started):
         choice = {"language": selected_language, "probability": None, "candidates": [], "basis": "selected"}
         if selected_language not in language_detector.SUPPORTED:
             _, _, probabilities = model.detect_language(audio.samples)

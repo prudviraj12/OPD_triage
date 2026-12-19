@@ -10,6 +10,7 @@ if not exist "..\.venv\Scripts\python.exe" (
     )
 )
 "..\.venv\Scripts\python.exe" -m pip install --disable-pip-version-check -r requirements.txt || exit /b 1
+where npm.cmd >nul 2>nul || (echo Install Node.js with npm first. & exit /b 1)
 call npm.cmd --prefix frontend ci --no-fund || exit /b 1
 "..\.venv\Scripts\python.exe" -m scripts.setup.bootstrap %* || exit /b 1
 echo Run start.bat to open the local application.

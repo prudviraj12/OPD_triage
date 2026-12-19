@@ -249,3 +249,45 @@ def test_real_background_noise_and_silence(whisper):
     assert silent["no_speech"] is True and silent["text"] == ""
     hiss = whisper.transcribe(wav(rng.normal(0, 0.05, 48000).astype(np.float32)), "auto")
     assert hiss["text"] == ""  # no hallucinated words from pure noise
+
+
+@pytest.mark.real_ai
+@pytest.mark.parametrize("code", ["en", "te", "hi"])
+def test_language_clip_through_staff_api(client, app, whisper, code):
+    app.state.transcriber = whisper
+    result = post_audio(client, clip(code + "_intake"), language=code)
+    assert result.status_code == 200
+    body = result.json()
+    assert body["language"] == code and body["text"] and body["analysis"]
+    if code == "en":
+        assert any(row["field"] == "age" and str(row["value"]) == "45" for row in body["analysis"]["fields"])
+
+
+def test_missing_voice_dependency(monkeypatch, client):
+    monkeypatch.setattr("backend.app.services.speech.transcriber.installed", lambda name: False)
+    assert not client.get("/api/intake/capabilities").json()["voice"]["available"]
+    response = post_audio(client, tone())
+    assert response.status_code == 503 and "manual" in response.json()["message"]
+
+
+@needs_decoder
+def test_incomplete_local_model_fails_offline(tmp_path):
+    engine = Transcriber(model=str(tmp_path))
+    engine.warmup()
+    assert not engine.status()["available"]
+    assert "setup_intake.bat" in engine.status()["reason"]
+
+
+@needs_decoder
+def test_auto_retries_failed_cuda_inference_on_cpu(monkeypatch):
+    engine = Transcriber(device="auto")
+    engine.device = "cuda"
+    monkeypatch.setattr(engine, "_load", lambda: object())
+
+    def recognise(*args):
+        if engine.requested_device == "auto":
+            raise RuntimeError("simulated CUDA execution failure")
+        return engine.requested_device
+
+    monkeypatch.setattr(engine, "_recognise", recognise)
+    assert engine.transcribe(tone(), "en") == "cpu"

@@ -7,10 +7,7 @@ faster-whisper==1.2.1
 ctranslate2==4.9.4
 av==19.1.0
 onnxruntime==1.32.0
-# CUDA runtime libraries for GPU inference (ignored on CPU-only machines)
-nvidia-cublas-cu12==12.9.2.10
-nvidia-cudnn-cu12==9.29.0.40
-nvidia-cuda-nvrtc-cu12==12.9.86
+# Optional CUDA libraries are in intake_cuda.txt.
 
 # Document scanning (Tesseract itself is installed separately: winget install UB-Mannheim.TesseractOCR)
 opencv-python-headless==5.1.0.95

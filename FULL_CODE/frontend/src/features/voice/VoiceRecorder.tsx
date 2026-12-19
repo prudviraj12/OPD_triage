@@ -31,7 +31,10 @@ export function VoiceRecorder({ mode, language: initial = 'auto', onTranscribed,
     mutationFn: (blob: Blob) => transcribe(blob, language, mode, context?.()),
     onSuccess: result => { onTranscribed(result); recorder.reset() },
   })
-  useEffect(() => { if (recorder.state === 'stopped' && recorder.blob) send.mutate(recorder.blob) }, [recorder.state, recorder.blob]) // eslint-disable-line react-hooks/exhaustive-deps
+  useEffect(() => {
+    if (!consent && recorder.state !== 'idle') recorder.cancel()
+  }, [consent, recorder.state, recorder.cancel])
+  useEffect(() => { if (consent && recorder.state === 'stopped' && recorder.blob) send.mutate(recorder.blob) }, [recorder.state, recorder.blob]) // eslint-disable-line react-hooks/exhaustive-deps
 
   if (!support.supported) return <p className="message warning" role="status">{support.reason}</p>
   const busy = recorder.state === 'requesting' || send.isPending
@@ -62,7 +65,7 @@ export function VoiceRecorder({ mode, language: initial = 'auto', onTranscribed,
     {language === 'auto' && !compact && <p className="hint">Automatic detection is unreliable for Telugu. Select Telugu when the patient speaks Telugu.</p>}
     {recorder.error && <p className="message danger" role="alert">{recorder.error}</p>}
     {send.error && <div className="stack-tight"><ErrorNotice error={send.error} />
-      {recorder.blob && <button type="button" className="button secondary small" onClick={() => send.mutate(recorder.blob!)}>
+      {consent && recorder.blob && <button type="button" className="button secondary small" onClick={() => send.mutate(recorder.blob!)}>
         <RotateCcw size={15} />Retry transcription</button>}</div>}
   </div>
 }

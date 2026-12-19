@@ -9,12 +9,27 @@ from pathlib import Path
 
 UNCERTAIN = 60
 UNREADABLE = 40
-DEFAULT_CMD = Path(r"C:\Program Files\Tesseract-OCR\tesseract.exe")
+
+
+def executable() -> str | None:
+    configured = os.getenv("OPD_TESSERACT_CMD")
+    if configured:
+        return shutil.which(configured.strip('"'))
+    found = shutil.which("tesseract")
+    if found:
+        return found
+    for key in ("ProgramFiles", "ProgramFiles(x86)", "LOCALAPPDATA"):
+        if root := os.getenv(key):
+            for base in (Path(root), Path(root) / "Programs"):
+                path = base / "Tesseract-OCR" / "tesseract.exe"
+                if path.is_file():
+                    return str(path)
+    return None
 
 
 def locate() -> tuple[str | None, str | None]:
     """Return (tesseract executable, tessdata dir or None for the default)."""
-    command = os.getenv("OPD_TESSERACT_CMD") or shutil.which("tesseract") or (str(DEFAULT_CMD) if DEFAULT_CMD.exists() else None)
+    command = executable()
     tessdata = os.getenv("OPD_TESSDATA")
     if not tessdata:
         from backend.app.core.config import WORK

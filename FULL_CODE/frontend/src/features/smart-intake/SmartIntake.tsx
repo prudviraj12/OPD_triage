@@ -54,7 +54,7 @@ export function SmartIntake({ smart, context, onApply, onManual, language, voice
     {capabilities.error && <p className="message warning">Type the details if voice or scan is unavailable.</p>}
     {mode === 'voice' && <div className="panel option-panel" role="tabpanel" aria-label={t("Voice intake")}>
       {capabilities.data && !capabilities.data.voice.available ?
-        <p className="message warning">{t("Voice unavailable. Type the details.")}</p> : <>
+        <p className="message warning">{t("Voice unavailable. Type the details.")} {capabilities.data.voice.reason}</p> : <>
         <label className="check-line consent"><input type="checkbox" checked={voiceConsent} onChange={event => setVoiceConsent(event.target.checked)} />
           {t("The patient agrees to voice recording. Audio is transcribed on this hospital server and not stored.")}</label>
         <p className="hint">Example: “Patient is 45 years old, male, diabetic, complaining of stomach pain since yesterday.”</p>

@@ -54,9 +54,31 @@ def main():
     frontend_port = int(os.getenv("OPD_FRONTEND_PORT", "5173"))
     check_port(api_port, "OPD_API_PORT")
     check_port(frontend_port, "OPD_FRONTEND_PORT")
+    from importlib.util import find_spec
+    missing = [name for name in ("uvicorn", "fastapi", "sqlalchemy", "multipart", "sklearn", "joblib")
+               if not find_spec(name)]
+    if missing:
+        raise SystemExit(f"Missing {', '.join(missing)}. Run setup.bat.")
+    if not (settings.model_dir / "h1.joblib").is_file():
+        raise SystemExit("Restore the approved h1.joblib or correct OPD_MODEL_DIR before startup.")
+    from backend.app.services.ocr.document_reader import DocumentReader
+    from backend.app.services.speech.transcriber import Transcriber
+    ocr = DocumentReader().status()
+    if not ocr["available"]:
+        print(f"OCR unavailable. {ocr['reason']} Run setup_intake.bat and restart.", flush=True)
+    speech = Transcriber()
+    try:
+        speech.local_model()
+    except (ImportError, OSError, RuntimeError, ValueError):
+        print("Voice unavailable. Check OPD_WHISPER_MODEL and run setup_intake.bat.", flush=True)
+    else:
+        if not speech.status()["available"]:
+            print(speech.status()["reason"], flush=True)
+    if settings.nlp_path and not (settings.nlp_path / "model.safetensors").exists():
+        print("Check OPD_NLP_PATH or run setup_nlp.bat.", flush=True)
     ensure_project_postgres()
     node = shutil.which("node")
-    if not node or not (ROOT / "frontend" / "node_modules").is_dir():
+    if not node or not (ROOT / "frontend" / "node_modules" / "vite" / "bin" / "vite.js").is_file():
         raise SystemExit("Run setup.bat to install the local frontend dependencies.")
     print(f"Dashboard http://127.0.0.1:{frontend_port}  |  API docs http://127.0.0.1:{api_port}/docs", flush=True)
     commands = [

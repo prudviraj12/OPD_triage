@@ -20,3 +20,14 @@ test('shows a clear message and manual entry keeps working', async ({ page }) =>
   await page.getByRole('textbox', { name: 'Chief complaint' }).fill('Headache')
   await expect(page.getByRole('textbox', { name: 'Chief complaint' })).toHaveValue('Headache')
 })
+
+test('camera denial leaves file selection available', async ({ page }) => {
+  await login(page)
+  await page.goto('/intake')
+  await page.getByRole('tab', { name: /Scan document/ }).click()
+  await page.getByText('The patient agrees to the document being scanned').click()
+  await page.getByRole('button', { name: 'Use camera' }).click()
+  await expect(page.locator('.camera-capture [role=status]')).toContainText(/camera/i)
+  await page.getByRole('button', { name: 'Close camera' }).click()
+  await expect(page.locator('input[type=file]')).toBeEnabled()
+})

@@ -1,0 +1,4 @@
+# Optional NVIDIA runtime for CUDA 12. CPU installations do not require these packages.
+nvidia-cublas-cu12==12.9.2.10
+nvidia-cudnn-cu12==9.29.0.40
+nvidia-cuda-nvrtc-cu12==12.9.86

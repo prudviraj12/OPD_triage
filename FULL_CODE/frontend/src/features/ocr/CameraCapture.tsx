@@ -10,19 +10,21 @@ export function CameraCapture({ onCapture, onClose }: { onCapture: (blob: Blob) 
   const [error, setError] = useState<string | null>(null)
   const [ready, setReady] = useState(false)
   useEffect(() => {
+    let closed = false
     let stream: MediaStream | undefined
     if (!navigator.mediaDevices?.getUserMedia || !window.isSecureContext) {
       setError('Live camera is unavailable here. Use “Choose file” to take or select a photo.')
       return
     }
     navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1920 } } })
-      .then(media => {
+      .then(async media => {
+        if (closed) { media.getTracks().forEach(track => track.stop()); return }
         stream = media
-        if (video.current) { video.current.srcObject = media; void video.current.play().then(() => setReady(true)) }
+        if (video.current) { video.current.srcObject = media; await video.current.play(); if (!closed) setReady(true) }
       })
       .catch(problem => setError(microphoneError(problem).replace('microphone', 'camera').replace('Microphone', 'Camera')
         .replace('type the details', 'choose a file')))
-    return () => stream?.getTracks().forEach(track => track.stop())
+    return () => { closed = true; stream?.getTracks().forEach(track => track.stop()) }
   }, [])
 
   function capture() {

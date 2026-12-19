@@ -58,6 +58,8 @@ class DocumentReader:
         status = self.status()
         if not status["available"]:
             raise RuntimeError(status["reason"])
+        if lang not in {item["code"] for item in status["languages"]}:
+            raise DocumentError("OCR language data missing. Choose another language or run setup_intake.bat.")
         kind = kind_of(data)
         pages = self._pdf(data, lang) if kind == "pdf" else [self._image(image_processor.decode(data), lang, 1)]
         text = "\n".join(page["text"] for page in pages)
@@ -97,6 +99,8 @@ class DocumentReader:
                                             for line in layer.splitlines() if line.strip()],
                                   "quality": {"mean_confidence": None, "blurred": False}, "steps": ["digital text layer"]})
                     continue
+                if page.rect.width * page.rect.height * (RENDER_DPI / 72) ** 2 > image_processor.MAX_PIXELS:
+                    raise DocumentError("The PDF page is too large. Export a smaller page or use manual entry.")
                 pixmap = page.get_pixmap(dpi=RENDER_DPI, colorspace=fitz.csGRAY)
                 image = np.frombuffer(pixmap.samples, dtype=np.uint8).reshape(pixmap.height, pixmap.width)
                 pages.append(self._image(image, lang, index))
